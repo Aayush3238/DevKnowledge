@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --dk-bg: #0b0d10;
+  --dk-panel: #111418;
+  --dk-border: #222831;
+  --dk-text: #e6e9ee;
+  --dk-muted: #8b95a5;
+  --dk-accent: #7aa2f7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--dk-bg);
+  color: var(--dk-text);
+  font-family: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, monospace;
+}
+
+a {
+  color: var(--dk-accent);
+}
