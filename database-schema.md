@@ -328,6 +328,8 @@ These tables are needed to make "we improved retrieval" a measured statement rat
 
 This split keeps each migration tied to a milestone that can be tested. `0001_initial_schema` compiles in Alembic offline mode (34 DDL statements) but has not been applied to a live PostgreSQL instance in this environment.
 
+The M2 ORM models (`devknowledge/models/identity.py`) mirror these tables using `with_variant` column types: native CITEXT/JSONB/ARRAY/INET on PostgreSQL and portable String/JSON equivalents on SQLite. Enums are declared with `native_enum=False` in the models so tests can create tables on SQLite; the production migration still creates native PostgreSQL enum types. The values are identical in both paths.
+
 ## 8. Migration and integrity practices
 
 - All schema changes via Alembic; no manual DDL. Each migration has an explicit downgrade where safe.

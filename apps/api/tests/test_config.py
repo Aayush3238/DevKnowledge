@@ -27,7 +27,7 @@ def test_production_rejects_debug() -> None:
             debug=True,
             session_secret="s",
             csrf_secret="c",
-            encryption_key="e",
+            encryption_key="xLOPCkmcenbohHnItl4M5pQsBgyWUiGRCAJA1PrTG-8=",
             github_client_id="id",
             github_client_secret="secret",
             github_webhook_secret="webhook",

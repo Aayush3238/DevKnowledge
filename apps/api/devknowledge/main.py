@@ -8,12 +8,17 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from devknowledge import __version__
+from devknowledge.auth.routes import router as auth_router
 from devknowledge.config import Settings, get_settings
 from devknowledge.db.session import build_engine, build_redis, build_sessionmaker
+from devknowledge.github.routes import router as github_router
+from devknowledge.repositories.routes import router as repositories_router
+from devknowledge.security.csrf import install_csrf_middleware
 from devknowledge.shared.errors import install_error_handlers
 from devknowledge.shared.logging import configure_logging, get_logger
 from devknowledge.shared.middleware import install_request_middleware
 from devknowledge.shared.routes import router as health_router
+from devknowledge.workspaces.routes import router as workspaces_router
 
 logger = get_logger(__name__)
 
@@ -44,10 +49,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description="Repository-aware code intelligence API",
         lifespan=lifespan,
     )
-    app.state.settings = settings or get_settings()
+    resolved_settings = settings or get_settings()
+    app.state.settings = resolved_settings
     install_error_handlers(app)
     install_request_middleware(app)
+    install_csrf_middleware(app)
     app.include_router(health_router)
+    app.include_router(auth_router, prefix=resolved_settings.api_v1_prefix)
+    app.include_router(workspaces_router, prefix=resolved_settings.api_v1_prefix)
+    app.include_router(github_router, prefix=resolved_settings.api_v1_prefix)
+    app.include_router(repositories_router, prefix=resolved_settings.api_v1_prefix)
     return app
 
 

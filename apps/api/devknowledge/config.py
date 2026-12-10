@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
+from cryptography.fernet import Fernet
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -30,10 +31,18 @@ class Settings(BaseSettings):
     session_secret: str = ""
     csrf_secret: str = ""
     encryption_key: str = ""
+    session_ttl_seconds: int = Field(default=7 * 24 * 3600, ge=60)
+    session_cookie_name: str = "dk_session"
+    csrf_cookie_name: str = "dk_csrf"
+    csrf_header_name: str = "X-CSRF-Token"
 
     github_client_id: str = ""
     github_client_secret: str = ""
     github_webhook_secret: str = ""
+    github_api_base_url: str = "https://api.github.com"
+    github_oauth_base_url: str = "https://github.com/login/oauth"
+    github_oauth_redirect_uri: str = "http://localhost:8000/api/v1/auth/github/callback"
+    oauth_state_ttl_seconds: int = Field(default=600, ge=30)
 
     gemini_api_key: str = ""
     llm_provider: Literal["ollama", "gemini"] = "ollama"
@@ -48,6 +57,16 @@ class Settings(BaseSettings):
     max_file_bytes: int = Field(default=1_048_576, ge=1)
     ingest_concurrency: int = Field(default=4, ge=1, le=32)
     embedding_batch_size: int = Field(default=64, ge=1)
+
+    @field_validator("encryption_key")
+    @classmethod
+    def validate_encryption_key(cls, value: str) -> str:
+        if value:
+            try:
+                Fernet(value.encode())
+            except (ValueError, TypeError) as exc:
+                raise ValueError("ENCRYPTION_KEY must be a valid base64 Fernet key") from exc
+        return value
 
     @field_validator("database_url")
     @classmethod

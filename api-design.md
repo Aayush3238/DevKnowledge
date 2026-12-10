@@ -53,6 +53,7 @@ Auth endpoints 10/min/IP; search/chat 60/min/user; ingest/refresh 10/hour/user; 
 | POST | `/auth/login` | `{email, password}` → 200 user; rotates session |
 | POST | `/auth/logout` | Revokes session; clears cookie |
 | GET | `/auth/me` | Current user + memberships |
+| GET | `/auth/csrf` | Bootstrap double-submit CSRF cookie; returns `{csrf_token}` |
 | GET | `/auth/github/start` | 302 to GitHub with `state` stored in Redis (10 min TTL) |
 | GET | `/auth/github/callback?code&state` | Validates state, exchanges code server-side, creates/links account, sets cookie, 302 to app |
 | POST | `/auth/password/change` | `{current_password, new_password}` |
@@ -85,7 +86,7 @@ Roles: owner > admin > member > viewer. Connect/refresh repo: admin+. Chat/searc
 | GET | `/github/repositories?page&per_page&q` | Proxy GitHub list for the connected account; cached, rate-limit aware |
 | GET | `/github/repositories/{owner}/{repo}` | Metadata + default branch SHA |
 | GET | `/workspaces/{workspace_id}/repositories` | Connected repos with status/stats |
-| POST | `/workspaces/{workspace_id}/repositories` | `{github_repo_id}` → 202 `{repository, job_id}`; starts full index |
+| POST | `/workspaces/{workspace_id}/repositories` | `{github_repo_id}` → 201 `{repository}` in M2; M3 adds the 202 `{job_id}` and full-index enqueue |
 | GET | `/repositories/{repo_id}` | Detail: status, SHA, counts, last indexed |
 | PATCH | `/repositories/{repo_id}` | `{display_name?, auto_index?}` |
 | POST | `/repositories/{repo_id}/refresh` | Full re-index → 202 job |

@@ -88,7 +88,7 @@ Each fixture is small, committed with a fixed commit SHA reference, and has a ha
 Available now (M1):
 
 ```bash
-.venv/Scripts/python.exe -m pytest -q          # 17 unit/API tests, no external services
+.venv/Scripts/python.exe -m pytest -q          # 36 unit/API tests, no external services
 .venv/Scripts/python.exe -m ruff check .
 .venv/Scripts/python.exe -m mypy apps/api/devknowledge
 $env:PYTHONPATH="apps/api"; .venv/Scripts/python.exe -m alembic upgrade head --sql

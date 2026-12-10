@@ -16,6 +16,8 @@ dependencies = [
     "pgvector>=0.3",
     "httpx>=0.28",
     "cryptography>=44",
+    "argon2-cffi>=23.1",
+    "email-validator>=2.2",
 ]
 
 [project.optional-dependencies]
@@ -25,6 +27,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.14",
     "httpx2>=2.0",
+    "aiosqlite>=0.21",
 ]
 
 [build-system]

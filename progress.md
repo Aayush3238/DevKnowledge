@@ -8,7 +8,7 @@ Updated: 2026-12-08 (M0)
 |-----------|--------|-------|
 | M0 Research & architecture | **Completed (design only)** | 8 documents written; awaiting review |
 | M1 Project foundation | **Partially completed** | Backend + web scaffold, migration, health endpoints, tests, Docker config and CI written. All local checks pass: 17 pytest tests, ruff, mypy, offline migration, web typecheck/lint/build. Container startup unverified (Docker unavailable). |
-| M2 Auth & GitHub | Not implemented | Blocked on M1; GitHub credentials not provided |
+| M2 Auth & GitHub | **Partially completed** | Registration/login/session/CSRF, GitHub OAuth service, encrypted tokens, workspaces/roles, repo connection. 36 tests pass; live OAuth unverified. |
 | M3 Ingestion | Not implemented | Blocked on M1/M2 |
 | M4 Retrieval & RAG | Not implemented | Blocked on M3; local provider defaults planned |
 | M5 Architecture intelligence | Not implemented | Blocked on M3 |
@@ -44,11 +44,21 @@ Updated: 2026-12-08 (M0)
 
 ## What has NOT been done
 
-- No domain features (auth, GitHub, ingestion, retrieval, chat, architecture, agent).
-- No live database or Redis instance; migration has not been applied.
+- No ingestion, retrieval, chat, architecture explorer, agent or webhook features.
+- No live PostgreSQL/Redis instance; migration has not been applied to a real database.
+- No live GitHub OAuth callback (no credentials) — only stubbed HTTP tests.
 - No AI metrics measured; Gemini key not used anywhere.
-- No GitHub OAuth or webhook integration tested.
-- No UI screens or design exploration (deferred to M8).
+- No product UI screens (deferred to M8).
+
+## What was actually done in M2
+
+- Argon2id password hashing, opaque server-side sessions (hashed token storage), httpOnly/Secure cookies, session rotation and revocation.
+- Double-submit CSRF middleware with `/api/v1/auth/csrf` bootstrap endpoint.
+- GitHub OAuth: Redis-stored single-use state, code exchange, account linking, AES-GCM/Fernet encrypted token storage; tokens never serialized to the frontend.
+- GitHub REST client with rate-limit detection, public-only filtering, and server-side host allowlist through configuration.
+- Workspaces with owner/admin/member/viewer roles; repository connection flow with private-repo rejection and soft disconnect.
+- SQLAlchemy ORM models using `with_variant` types so the same code runs on PostgreSQL (production) and SQLite (tests).
+- 19 new tests (36 total) covering auth, CSRF, roles, isolation, OAuth stubs, encryption, rate limits, and repo connection.
 
 ## Decisions resolved (2026-12-08)
 
