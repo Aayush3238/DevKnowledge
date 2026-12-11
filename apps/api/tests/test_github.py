@@ -30,9 +30,7 @@ PUBLIC_REPO = {
 def _handler(request: httpx.Request) -> httpx.Response:
     path = request.url.path
     if path.endswith("/access_token"):
-        return httpx.Response(
-            200, json={"access_token": "ghp_test_token", "scope": "read:user,user:email"}
-        )
+        return httpx.Response(200, json={"access_token": "ghp_test_token", "scope": "read:user,user:email"})
     if path == "/user":
         return httpx.Response(
             200,
@@ -97,9 +95,7 @@ async def test_oauth_callback_creates_user_with_encrypted_token(
         assert user.github_id == 4242
 
 
-async def test_oauth_state_is_single_use(
-    settings: Settings, db_sessionmaker, fake_redis: FakeRedis
-) -> None:
+async def test_oauth_state_is_single_use(settings: Settings, db_sessionmaker, fake_redis: FakeRedis) -> None:
     started = await github_oauth.start(fake_redis, settings)
     client = _client(settings)
     async with db_sessionmaker() as session:

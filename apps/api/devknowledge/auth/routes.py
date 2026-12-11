@@ -67,9 +67,7 @@ async def register(
         password=payload.password,
         display_name=payload.display_name,
     )
-    raw_token = await service.issue_session(
-        session, settings, user, user_agent=request.headers.get("User-Agent")
-    )
+    raw_token = await service.issue_session(session, settings, user, user_agent=request.headers.get("User-Agent"))
     response = JSONResponse(
         status_code=status.HTTP_201_CREATED,
         content=_user_response(user).model_dump(mode="json"),
@@ -117,10 +115,7 @@ async def me(
     session: AsyncSession = Depends(get_session),
 ) -> UserResponse:
     has_github = (
-        await session.scalar(
-            select(OAuthAccount.id).where(OAuthAccount.user_id == user.id).limit(1)
-        )
-        is not None
+        await session.scalar(select(OAuthAccount.id).where(OAuthAccount.user_id == user.id).limit(1)) is not None
     )
     return _user_response(user, has_github)
 

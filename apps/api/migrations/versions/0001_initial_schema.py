@@ -52,15 +52,11 @@ def _uuid() -> sa.Column:
 
 
 def _created_at() -> sa.Column:
-    return sa.Column(
-        "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
-    )
+    return sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
 
 
 def _updated_at() -> sa.Column:
-    return sa.Column(
-        "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
-    )
+    return sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
 
 
 def upgrade() -> None:
@@ -187,20 +183,14 @@ def upgrade() -> None:
         sa.Column("status", _enum("repo_status"), nullable=False, server_default="connected"),
         sa.Column("last_indexed_commit_sha", sa.Text(), nullable=True),
         sa.Column("indexed_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column(
-            "created_by", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=False
-        ),
+        sa.Column("created_by", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=False),
         _created_at(),
         _updated_at(),
         sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
     )
-    op.create_unique_constraint(
-        "uq_repositories_workspace_github", "repositories", ["workspace_id", "github_repo_id"]
-    )
+    op.create_unique_constraint("uq_repositories_workspace_github", "repositories", ["workspace_id", "github_repo_id"])
     op.create_index("ix_repositories_workspace_status", "repositories", ["workspace_id", "status"])
-    op.create_index(
-        "ix_repositories_workspace_created", "repositories", ["workspace_id", "created_at"]
-    )
+    op.create_index("ix_repositories_workspace_created", "repositories", ["workspace_id", "created_at"])
     op.create_index(
         "ix_repositories_active",
         "repositories",
@@ -226,13 +216,9 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.Column("scopes", postgresql.ARRAY(sa.Text()), nullable=False, server_default="{}"),
-        sa.Column(
-            "connected_by", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=False
-        ),
+        sa.Column("connected_by", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=False),
         sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.true()),
-        sa.Column(
-            "connected_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
-        ),
+        sa.Column("connected_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.Column("disconnected_at", sa.DateTime(timezone=True), nullable=True),
     )
     op.create_index(
@@ -271,9 +257,7 @@ def upgrade() -> None:
         _created_at(),
         _updated_at(),
     )
-    op.create_index(
-        "ix_indexing_jobs_repository_created", "indexing_jobs", ["repository_id", "created_at"]
-    )
+    op.create_index("ix_indexing_jobs_repository_created", "indexing_jobs", ["repository_id", "created_at"])
     op.create_index(
         "uq_indexing_jobs_delivery",
         "indexing_jobs",
@@ -285,9 +269,7 @@ def upgrade() -> None:
     op.create_table(
         "audit_logs",
         _uuid(),
-        sa.Column(
-            "actor_user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=True
-        ),
+        sa.Column("actor_user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=True),
         sa.Column("action", sa.Text(), nullable=False),
         sa.Column("target_type", sa.Text(), nullable=True),
         sa.Column("target_id", sa.Text(), nullable=True),

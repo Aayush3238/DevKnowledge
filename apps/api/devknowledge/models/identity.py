@@ -21,9 +21,7 @@ def _uuid_column() -> Mapped[uuid.UUID]:
     return mapped_column(sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
 
 
-def _fk(
-    column: str, table: str, *, nullable: bool = False, cascade: bool = False
-) -> Mapped[uuid.UUID]:
+def _fk(column: str, table: str, *, nullable: bool = False, cascade: bool = False) -> Mapped[uuid.UUID]:
     return mapped_column(
         sa.Uuid(as_uuid=True),
         sa.ForeignKey(f"{table}.{column}", ondelete="CASCADE" if cascade else None),
@@ -41,9 +39,7 @@ class User(Base, TimestampMixin):
     password_hash: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
     github_id: Mapped[int | None] = mapped_column(sa.BigInteger(), unique=True, nullable=True)
     is_active: Mapped[bool] = mapped_column(sa.Boolean(), default=True, nullable=False)
-    last_login_at: Mapped[datetime | None] = mapped_column(
-        sa.DateTime(timezone=True), nullable=True
-    )
+    last_login_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
 
 
 class Session(Base):
@@ -51,18 +47,12 @@ class Session(Base):
 
     id: Mapped[uuid.UUID] = _uuid_column()
     user_id: Mapped[uuid.UUID] = _fk("id", "users", cascade=True)
-    token_hash: Mapped[bytes] = mapped_column(
-        sa.LargeBinary(), unique=True, index=True, nullable=False
-    )
-    expires_at: Mapped[datetime] = mapped_column(
-        sa.DateTime(timezone=True), nullable=False, index=True
-    )
+    token_hash: Mapped[bytes] = mapped_column(sa.LargeBinary(), unique=True, index=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False, index=True)
     revoked_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
     ip_address: Mapped[str | None] = mapped_column(IP_ADDRESS, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
-        sa.DateTime(timezone=True), default=sa.func.now(), nullable=False
-    )
+    created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), default=sa.func.now(), nullable=False)
 
 
 class OAuthAccount(Base, TimestampMixin):
@@ -71,15 +61,11 @@ class OAuthAccount(Base, TimestampMixin):
 
     id: Mapped[uuid.UUID] = _uuid_column()
     user_id: Mapped[uuid.UUID] = _fk("id", "users", cascade=True)
-    provider: Mapped[str] = mapped_column(
-        sa.Enum("github", name="oauth_provider", native_enum=False), nullable=False
-    )
+    provider: Mapped[str] = mapped_column(sa.Enum("github", name="oauth_provider", native_enum=False), nullable=False)
     provider_account_id: Mapped[str] = mapped_column(sa.Text(), nullable=False)
     access_token_enc: Mapped[bytes] = mapped_column(sa.LargeBinary(), nullable=False)
     scopes: Mapped[list[str]] = mapped_column(TEXT_ARRAY, default=list, nullable=False)
-    token_expires_at: Mapped[datetime | None] = mapped_column(
-        sa.DateTime(timezone=True), nullable=True
-    )
+    token_expires_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
 
 
 class Workspace(Base, TimestampMixin):
@@ -104,9 +90,7 @@ class WorkspaceMember(Base):
         sa.Enum("owner", "admin", "member", "viewer", name="workspace_role", native_enum=False),
         nullable=False,
     )
-    created_at: Mapped[datetime] = mapped_column(
-        sa.DateTime(timezone=True), default=sa.func.now(), nullable=False
-    )
+    created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), default=sa.func.now(), nullable=False)
 
 
 class Repository(Base, TimestampMixin):
@@ -139,9 +123,7 @@ class Repository(Base, TimestampMixin):
     last_indexed_commit_sha: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
     indexed_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     created_by: Mapped[uuid.UUID] = _fk("id", "users")
-    deleted_at: Mapped[datetime | None] = mapped_column(
-        sa.DateTime(timezone=True), nullable=True, index=True
-    )
+    deleted_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True, index=True)
 
 
 class RepositoryConnection(Base):
@@ -162,12 +144,8 @@ class RepositoryConnection(Base):
     scopes: Mapped[list[str]] = mapped_column(TEXT_ARRAY, default=list, nullable=False)
     connected_by: Mapped[uuid.UUID] = _fk("id", "users")
     is_active: Mapped[bool] = mapped_column(sa.Boolean(), default=True, nullable=False)
-    connected_at: Mapped[datetime] = mapped_column(
-        sa.DateTime(timezone=True), default=sa.func.now(), nullable=False
-    )
-    disconnected_at: Mapped[datetime | None] = mapped_column(
-        sa.DateTime(timezone=True), nullable=True
-    )
+    connected_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), default=sa.func.now(), nullable=False)
+    disconnected_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
 
 
 class IndexingJob(Base, TimestampMixin):
@@ -197,6 +175,7 @@ class IndexingJob(Base, TimestampMixin):
         default="queued",
         nullable=False,
     )
+    arq_job_id: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
     external_delivery_id: Mapped[str | None] = mapped_column(sa.Text(), unique=True, nullable=True)
     base_commit_sha: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
     target_commit_sha: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
@@ -220,10 +199,6 @@ class AuditLog(Base):
     target_type: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
     target_id: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
     # SQLAlchemy reserves the attribute name "metadata" for the table MetaData.
-    extra: Mapped[dict[str, object]] = mapped_column(
-        "metadata", JSON_DICT, default=dict, nullable=False
-    )
+    extra: Mapped[dict[str, object]] = mapped_column("metadata", JSON_DICT, default=dict, nullable=False)
     ip_address: Mapped[str | None] = mapped_column(IP_ADDRESS, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
-        sa.DateTime(timezone=True), default=sa.func.now(), nullable=False
-    )
+    created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), default=sa.func.now(), nullable=False)

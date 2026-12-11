@@ -88,8 +88,7 @@ async def domain_error_handler(_request: Request, exc: Exception) -> JSONRespons
 async def validation_error_handler(_request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
     field_errors = [
-        {"location": list(error["loc"]), "message": error["msg"], "type": error["type"]}
-        for error in exc.errors()
+        {"location": list(error["loc"]), "message": error["msg"], "type": error["type"]} for error in exc.errors()
     ]
     return JSONResponse(
         status_code=400,

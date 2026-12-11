@@ -11,6 +11,7 @@ from arq.connections import RedisSettings
 from devknowledge.config import Settings, get_settings
 from devknowledge.db.session import build_engine, build_redis, build_sessionmaker
 from devknowledge.shared.logging import configure_logging, get_logger
+from devknowledge.worker.jobs import full_index_job
 
 logger = get_logger(__name__)
 
@@ -37,9 +38,9 @@ async def on_shutdown(ctx: dict[str, Any]) -> None:
 
 
 class WorkerSettings:
-    """Registered functions are added in M3; an empty list is intentional, not a stub job."""
+    """ARQ registration. Jobs are added here as milestones land."""
 
-    functions: list[Callable[..., Any]] = []
+    functions: list[Callable[..., Any]] = [full_index_job]
     on_startup = on_startup
     on_shutdown = on_shutdown
     redis_settings = build_redis_settings(get_settings())

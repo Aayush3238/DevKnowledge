@@ -90,9 +90,7 @@ async def list_for_workspace(session: AsyncSession, workspace_id: uuid.UUID) -> 
     return list(result.scalars().all())
 
 
-async def get_for_workspace(
-    session: AsyncSession, workspace_id: uuid.UUID, repository_id: uuid.UUID
-) -> Repository:
+async def get_for_workspace(session: AsyncSession, workspace_id: uuid.UUID, repository_id: uuid.UUID) -> Repository:
     repository = await session.scalar(
         select(Repository).where(
             Repository.id == repository_id,

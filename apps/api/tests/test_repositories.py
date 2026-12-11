@@ -24,18 +24,12 @@ def _stub_client(private_only: bool = False) -> GitHubClient:
         repo = {**PUBLIC_REPO, "private": True} if private_only else PUBLIC_REPO
         return httpx.Response(200, json=[repo])
 
-    settings = Settings(
-        environment="test", encryption_key="xLOPCkmcenbohHnItl4M5pQsBgyWUiGRCAJA1PrTG-8="
-    )
+    settings = Settings(environment="test", encryption_key="xLOPCkmcenbohHnItl4M5pQsBgyWUiGRCAJA1PrTG-8=")
     return GitHubClient(settings, httpx.AsyncClient(transport=httpx.MockTransport(handler)))
 
 
-async def _prepare(
-    app, api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch, private_only: bool = False
-) -> str:
-    app.dependency_overrides[github_credential] = lambda: GitHubCredential(
-        token="stub-token", account_id=uuid.uuid4()
-    )
+async def _prepare(app, api_client: AsyncClient, monkeypatch: pytest.MonkeyPatch, private_only: bool = False) -> str:
+    app.dependency_overrides[github_credential] = lambda: GitHubCredential(token="stub-token", account_id=uuid.uuid4())
     monkeypatch.setattr(
         repository_routes,
         "GitHubClient",
@@ -45,9 +39,7 @@ async def _prepare(
     return await _create_workspace(api_client)
 
 
-async def test_connect_public_repository(
-    api_client: AsyncClient, app, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_connect_public_repository(api_client: AsyncClient, app, monkeypatch: pytest.MonkeyPatch) -> None:
     workspace_id = await _prepare(app, api_client, monkeypatch)
     headers = await csrf_headers(api_client)
     response = await api_client.post(
@@ -55,16 +47,15 @@ async def test_connect_public_repository(
         json={"github_repo_id": 101},
         headers=headers,
     )
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
     body = response.json()
-    assert body["full_name"] == "octo/demo"
-    assert body["status"] == "connected"
-    assert body["is_private"] is False
+    assert body["repository"]["full_name"] == "octo/demo"
+    assert body["repository"]["status"] == "connected"
+    assert body["repository"]["is_private"] is False
+    assert body["job_id"]
 
 
-async def test_private_repository_is_rejected(
-    api_client: AsyncClient, app, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_private_repository_is_rejected(api_client: AsyncClient, app, monkeypatch: pytest.MonkeyPatch) -> None:
     workspace_id = await _prepare(app, api_client, monkeypatch, private_only=True)
     headers = await csrf_headers(api_client)
     response = await api_client.post(
@@ -84,8 +75,8 @@ async def test_duplicate_connection_and_disconnect(
     url = f"/api/v1/workspaces/{workspace_id}/repositories"
 
     first = await api_client.post(url, json={"github_repo_id": 101}, headers=headers)
-    assert first.status_code == 201
-    repo_id = first.json()["id"]
+    assert first.status_code == 202
+    repo_id = first.json()["repository"]["id"]
 
     second = await api_client.post(url, json={"github_repo_id": 101}, headers=headers)
     assert second.status_code == 409

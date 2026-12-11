@@ -30,9 +30,7 @@ def install_csrf_middleware(app: FastAPI) -> None:
                 )
 
         response = await call_next(request)
-        already_set = any(
-            settings.csrf_cookie_name in value for value in response.headers.getlist("set-cookie")
-        )
+        already_set = any(settings.csrf_cookie_name in value for value in response.headers.getlist("set-cookie"))
         if not already_set and settings.csrf_cookie_name not in request.cookies:
             token = new_csrf_token()
             response.set_cookie(

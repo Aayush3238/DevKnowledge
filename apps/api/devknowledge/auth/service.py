@@ -94,9 +94,7 @@ async def login(
 
 async def logout(session: AsyncSession, raw_token: str) -> None:
     token_hash = hash_session_token(raw_token)
-    record = await session.scalar(
-        select(Session).where(Session.token_hash == token_hash, Session.revoked_at.is_(None))
-    )
+    record = await session.scalar(select(Session).where(Session.token_hash == token_hash, Session.revoked_at.is_(None)))
     if record is not None:
         record.revoked_at = datetime.now(UTC)
         await session.commit()

@@ -11,17 +11,13 @@ from .test_auth import PASSWORD, _register
 async def _login(client: AsyncClient, email: str) -> None:
     client.cookies.clear()
     headers = await csrf_headers(client)
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": email, "password": PASSWORD}, headers=headers
-    )
+    response = await client.post("/api/v1/auth/login", json={"email": email, "password": PASSWORD}, headers=headers)
     assert response.status_code == 200, response.text
 
 
 async def _create_workspace(client: AsyncClient, name: str = "Engineering") -> str:
     headers = await csrf_headers(client)
-    response = await client.post(
-        "/api/v1/workspaces", json={"name": name, "slug": name.lower()}, headers=headers
-    )
+    response = await client.post("/api/v1/workspaces", json={"name": name, "slug": name.lower()}, headers=headers)
     assert response.status_code == 201, response.text
     return response.json()["id"]
 

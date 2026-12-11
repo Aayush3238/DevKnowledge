@@ -5,14 +5,16 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, status
+from fastapi.responses import JSONResponse
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from devknowledge.auth.dependencies import current_user
 from devknowledge.config import Settings
 from devknowledge.github.client import GitHubClient
 from devknowledge.github.dependencies import GitHubCredential, github_credential
-from devknowledge.models.identity import Repository, User
-from devknowledge.shared.dependencies import get_session, get_settings
+from devknowledge.models.identity import IndexingJob, Repository, User
+from devknowledge.shared.dependencies import get_redis, get_session, get_settings
 from devknowledge.workspaces import service as workspace_service
 
 from . import service
@@ -50,8 +52,7 @@ async def list_repositories(
 
 @router.post(
     "/workspaces/{workspace_id}/repositories",
-    response_model=RepositoryResponse,
-    status_code=status.HTTP_201_CREATED,
+    status_code=status.HTTP_202_ACCEPTED,
 )
 async def connect_repository(
     workspace_id: uuid.UUID,
@@ -60,7 +61,8 @@ async def connect_repository(
     user: User = Depends(current_user),
     settings: Settings = Depends(get_settings),
     session: AsyncSession = Depends(get_session),
-) -> RepositoryResponse:
+    redis: Redis = Depends(get_redis),
+) -> JSONResponse:
     await workspace_service.require_workspace(session, workspace_id, user.id, "admin")
 
     from devknowledge.repositories.errors import PrivateRepositoryNotSupported, RepositoryNotFound
@@ -75,9 +77,7 @@ async def connect_repository(
             # Distinguish a private repo (unsupported in v1) from an id the user
             # cannot see at all, without exposing private repository metadata.
             all_repos = await client.list_repositories(credential.token, include_private=True)
-            if any(
-                repo.github_id == payload.github_repo_id and repo.is_private for repo in all_repos
-            ):
+            if any(repo.github_id == payload.github_repo_id and repo.is_private for repo in all_repos):
                 raise PrivateRepositoryNotSupported()
             raise RepositoryNotFound()
     finally:
@@ -90,7 +90,31 @@ async def connect_repository(
         repo=match,
         oauth_account_id=credential.account_id,
     )
-    return _response(repository)
+    job = IndexingJob(
+        repository_id=repository.id,
+        kind="full",
+        trigger="manual",
+        status="queued",
+        stage="queued",
+        target_commit_sha=None,
+    )
+    session.add(job)
+    await session.commit()
+
+    # ARQ adds enqueue_job to the Redis client; redis-py's own type does not declare it.
+    enqueue = getattr(redis, "enqueue_job", None)
+    arq_job = await enqueue("full_index_job", str(job.id)) if enqueue else None
+    if arq_job is not None:
+        job.arq_job_id = arq_job.job_id
+        await session.commit()
+
+    return JSONResponse(
+        status_code=status.HTTP_202_ACCEPTED,
+        content={
+            "repository": _response(repository).model_dump(mode="json"),
+            "job_id": str(job.id),
+        },
+    )
 
 
 @router.get("/repositories/{repository_id}", response_model=RepositoryResponse)

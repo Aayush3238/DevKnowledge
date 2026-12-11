@@ -65,9 +65,7 @@ class GitHubClient:
         params: dict[str, Any] | None = None,
     ) -> httpx.Response:
         try:
-            response = await self._client.request(
-                method, url, headers=self._headers(token), params=params
-            )
+            response = await self._client.request(method, url, headers=self._headers(token), params=params)
         except httpx.HTTPError as exc:
             raise GitHubError(message="GitHub is unreachable.") from exc
 
@@ -96,15 +94,11 @@ class GitHubClient:
         payload = response.json()
         token = payload.get("access_token")
         if not token:
-            raise GitHubAuthError(
-                message=payload.get("error_description") or "OAuth exchange failed."
-            )
+            raise GitHubAuthError(message=payload.get("error_description") or "OAuth exchange failed.")
         return token, [part for part in str(payload.get("scope", "")).split(",") if part]
 
     async def get_identity(self, token: str) -> GitHubIdentity:
-        response = await self._request(
-            "GET", f"{self._settings.github_api_base_url}/user", token=token
-        )
+        response = await self._request("GET", f"{self._settings.github_api_base_url}/user", token=token)
         if response.status_code == 401:
             raise GitHubAuthError()
         if response.status_code != 200:
@@ -121,9 +115,7 @@ class GitHubClient:
     async def get_primary_email(self, token: str) -> str | None:
         if identity_email := (await self.get_identity(token)).email:
             return identity_email
-        response = await self._request(
-            "GET", f"{self._settings.github_api_base_url}/user/emails", token=token
-        )
+        response = await self._request("GET", f"{self._settings.github_api_base_url}/user/emails", token=token)
         if response.status_code != 200:
             return None
         for entry in response.json():
@@ -147,16 +139,10 @@ class GitHubClient:
             raise GitHubError()
         # Public repositories only in v1 by default — enforced in the client, not just the UI.
         # include_private is used only server-side to distinguish "private" from "not found".
-        return [
-            self._parse_repo(item)
-            for item in response.json()
-            if include_private or not item.get("private")
-        ]
+        return [self._parse_repo(item) for item in response.json() if include_private or not item.get("private")]
 
     async def get_repository(self, token: str, owner: str, repo: str) -> GitHubRepository:
-        response = await self._request(
-            "GET", f"{self._settings.github_api_base_url}/repos/{owner}/{repo}", token=token
-        )
+        response = await self._request("GET", f"{self._settings.github_api_base_url}/repos/{owner}/{repo}", token=token)
         if response.status_code == 404:
             raise GitHubRepositoryNotFound()
         if response.status_code == 401:
@@ -164,6 +150,19 @@ class GitHubClient:
         if response.status_code != 200:
             raise GitHubError()
         return self._parse_repo(response.json())
+
+    async def get_commit_sha(self, token: str, owner: str, repo: str, ref: str) -> str:
+        response = await self._request(
+            "GET",
+            f"{self._settings.github_api_base_url}/repos/{owner}/{repo}/commits/{ref}",
+            token=token,
+        )
+        if response.status_code != 200:
+            raise GitHubError(message="Could not resolve the default branch commit.")
+        sha = response.json().get("sha")
+        if not isinstance(sha, str):
+            raise GitHubError(message="GitHub returned an invalid commit SHA.")
+        return sha
 
     @staticmethod
     def _parse_repo(data: dict[str, Any]) -> GitHubRepository:

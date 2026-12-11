@@ -30,9 +30,7 @@ async def github_credential(
     session: AsyncSession = Depends(get_session),
 ) -> GitHubCredential:
     account = await session.scalar(
-        select(OAuthAccount).where(
-            OAuthAccount.user_id == user.id, OAuthAccount.provider == "github"
-        )
+        select(OAuthAccount).where(OAuthAccount.user_id == user.id, OAuthAccount.provider == "github")
     )
     if account is None:
         raise GitHubNotConnected()

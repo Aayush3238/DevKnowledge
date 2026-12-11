@@ -1,13 +1,14 @@
-"""Worker foundation checks. Jobs are deliberately absent until M3."""
+"""Worker foundation and job registration checks."""
 
 from __future__ import annotations
 
 from devknowledge.config import Settings
+from devknowledge.worker.jobs import full_index_job
 from devknowledge.worker.settings import WorkerSettings, build_redis_settings
 
 
-def test_m1_registers_no_background_jobs() -> None:
-    assert WorkerSettings.functions == []
+def test_full_index_job_is_registered() -> None:
+    assert full_index_job in WorkerSettings.functions
     assert WorkerSettings.max_tries >= 2
 
 

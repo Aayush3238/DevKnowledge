@@ -9,7 +9,7 @@ Updated: 2026-12-08 (M0)
 | M0 Research & architecture | **Completed (design only)** | 8 documents written; awaiting review |
 | M1 Project foundation | **Partially completed** | Backend + web scaffold, migration, health endpoints, tests, Docker config and CI written. All local checks pass: 17 pytest tests, ruff, mypy, offline migration, web typecheck/lint/build. Container startup unverified (Docker unavailable). |
 | M2 Auth & GitHub | **Partially completed** | Registration/login/session/CSRF, GitHub OAuth service, encrypted tokens, workspaces/roles, repo connection. 36 tests pass; live OAuth unverified. |
-| M3 Ingestion | Not implemented | Blocked on M1/M2 |
+| M3 Ingestion | **Partially completed** | Tarball fetch/filter, Tree-sitter parsing, chunking, embeddings abstraction, persistence, worker job, job status API. 41 tests pass; live GitHub/Gemini unverified. |
 | M4 Retrieval & RAG | Not implemented | Blocked on M3; local provider defaults planned |
 | M5 Architecture intelligence | Not implemented | Blocked on M3 |
 | M6 Incremental indexing | Not implemented | Blocked on M1/M3; webhook secret needed for real test |
@@ -44,7 +44,7 @@ Updated: 2026-12-08 (M0)
 
 ## What has NOT been done
 
-- No ingestion, retrieval, chat, architecture explorer, agent or webhook features.
+- No retrieval, chat, architecture explorer, agent or webhook features.
 - No live PostgreSQL/Redis instance; migration has not been applied to a real database.
 - No live GitHub OAuth callback (no credentials) — only stubbed HTTP tests.
 - No AI metrics measured; Gemini key not used anywhere.
@@ -59,6 +59,17 @@ Updated: 2026-12-08 (M0)
 - Workspaces with owner/admin/member/viewer roles; repository connection flow with private-repo rejection and soft disconnect.
 - SQLAlchemy ORM models using `with_variant` types so the same code runs on PostgreSQL (production) and SQLite (tests).
 - 19 new tests (36 total) covering auth, CSRF, roles, isolation, OAuth stubs, encryption, rate limits, and repo connection.
+
+## What was actually done in M3
+
+- Migration `0002_code_intelligence`: files, chunks, symbols, relationships, embedding profiles, vector embeddings (768 dims, HNSW), API endpoints, FTS and trigram indexes.
+- Safe in-memory tarball extraction with path traversal, symlink, binary, size and file-count limits.
+- Tree-sitter parsers for Python/JS/TS/Java/C++/Go with symbol kind, qualified names, line ranges, signatures, imports; parse errors are recorded per file and never fail the job.
+- Structure-aware chunking: symbol chunks, line windows for oversized symbols, Markdown sections, JSON/YAML key sections, file summaries; token cap below Gemini's 2,048-token input limit.
+- `EmbeddingProvider` protocol with deterministic offline provider for tests and Gemini provider (`gemini-embedding-001`, 768 dims, document/query task types) used only when a key is configured.
+- Full-index ARQ job with progress stages, failure state, idempotent content-hash based writes, relationship and API-route extraction.
+- Repository connect now returns 202 with a `job_id` and enqueues the job; job list/detail and SSE progress endpoints added.
+- 5 new ingestion/worker tests (41 total).
 
 ## Decisions resolved (2026-12-08)
 

@@ -92,7 +92,7 @@
 
 **Alternatives:** Hard-wire one hosted vendor (blocks offline demo, vendor lock-in); LangChain abstractions for everything (extra indirection where direct calls are clearer).
 
-**Consequences:** We can build and test without secrets, then switch to Gemini by setting `GEMINI_API_KEY` server-side. Hosted quality and rate-limit behaviour remain **unverified** until the key is exercised in M3/M4. Dimension changes create a new profile + re-embed job rather than mutating data. See ADR-017 for Gemini-specific constraints.
+**Consequences:** We can build and test without secrets: a deterministic offline embedding provider is used in tests, while production selects Gemini when `GEMINI_API_KEY` and `EMBEDDING_PROVIDER=gemini` are set. Hosted quality and rate-limit behaviour remain **unverified** until the key is exercised. Dimension changes create a new profile + re-embed job rather than mutating data. See ADR-017 for Gemini-specific constraints.
 
 ---
 

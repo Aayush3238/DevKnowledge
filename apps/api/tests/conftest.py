@@ -17,6 +17,8 @@ from sqlalchemy.pool import StaticPool
 from devknowledge.config import Settings
 from devknowledge.db.base import Base
 from devknowledge.main import create_app
+from devknowledge.models import code as code_models  # noqa: F401 - register tables with Base.metadata
+from devknowledge.models import identity as identity_models  # noqa: F401
 from devknowledge.shared.dependencies import get_redis, get_session
 
 
@@ -84,6 +86,12 @@ class FakeRedis:
 
     async def delete(self, key: str) -> None:
         self.store.pop(key, None)
+
+    async def enqueue_job(self, name: str, *args) -> object:
+        class Enqueued:
+            job_id = f"fake-{name}-{len(self.store)}"
+
+        return Enqueued()
 
     def pipeline(self) -> FakePipeline:
         return FakePipeline(self.store)

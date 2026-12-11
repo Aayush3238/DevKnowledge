@@ -39,9 +39,7 @@ def configure_logging(settings: Settings) -> None:
     root.handlers.clear()
     root.addHandler(handler)
     root.setLevel(settings.log_level.upper())
-    logging.getLogger("sqlalchemy.engine").setLevel(
-        logging.INFO if settings.database_echo else logging.WARNING
-    )
+    logging.getLogger("sqlalchemy.engine").setLevel(logging.INFO if settings.database_echo else logging.WARNING)
 
 
 def get_logger(name: str) -> logging.Logger:

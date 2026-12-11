@@ -58,9 +58,7 @@ async def check_migrations(sessionmaker: async_sessionmaker[AsyncSession]) -> Ch
     return CheckResult("migrations", True, ", ".join(revisions))
 
 
-async def run_readiness_checks(
-    sessionmaker: async_sessionmaker[AsyncSession], redis: object
-) -> list[CheckResult]:
+async def run_readiness_checks(sessionmaker: async_sessionmaker[AsyncSession], redis: object) -> list[CheckResult]:
     return [
         await check_database(sessionmaker),
         await check_redis(redis),

@@ -12,6 +12,7 @@ from devknowledge.auth.routes import router as auth_router
 from devknowledge.config import Settings, get_settings
 from devknowledge.db.session import build_engine, build_redis, build_sessionmaker
 from devknowledge.github.routes import router as github_router
+from devknowledge.repositories.job_routes import router as indexing_router
 from devknowledge.repositories.routes import router as repositories_router
 from devknowledge.security.csrf import install_csrf_middleware
 from devknowledge.shared.errors import install_error_handlers
@@ -59,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(workspaces_router, prefix=resolved_settings.api_v1_prefix)
     app.include_router(github_router, prefix=resolved_settings.api_v1_prefix)
     app.include_router(repositories_router, prefix=resolved_settings.api_v1_prefix)
+    app.include_router(indexing_router, prefix=resolved_settings.api_v1_prefix)
     return app
 
 

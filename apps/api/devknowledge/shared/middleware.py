@@ -35,9 +35,7 @@ def install_request_middleware(app: FastAPI) -> None:
             )
             return response
         except Exception:
-            logger.exception(
-                "Request failed", extra={"method": request.method, "path": request.url.path}
-            )
+            logger.exception("Request failed", extra={"method": request.method, "path": request.url.path})
             raise
         finally:
             request_id_var.reset(token)

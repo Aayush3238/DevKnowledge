@@ -26,7 +26,7 @@ DevKnowledge is a repository-aware code intelligence platform. A developer conne
 | M0 | Research & architecture | **Complete (design only)** | 5 design documents written and reviewed |
 | M1 | Project foundation | **Partially completed** — all local checks pass; container startup unverified (Docker unavailable here) | `docker compose up` brings API + web + DB + Redis + worker; `/health/live`, `/health/ready` pass; CI runs lint + unit tests |
 | M2 | Auth & GitHub integration | **Partially completed** — 36 local tests pass; live GitHub OAuth callback unverified (no credentials) | Register/login/OAuth flow tested; session cookie is httpOnly; token never appears in any API response; authorization tests pass |
-| M3 | Repository ingestion | Not started | A real public repo is indexed; symbol extraction and chunk metadata asserted in integration tests; re-running is idempotent |
+| M3 | Repository ingestion | **Partially completed** — 41 tests pass; live GitHub download and Gemini embeddings unverified | A real public repo is indexed; symbol extraction and chunk metadata asserted in integration tests; re-running is idempotent |
 | M4 | Retrieval & RAG | Not started | Semantic/keyword/hybrid/rerank all exercised in tests; citations validated against retrieved context; eval baseline recorded |
 | M5 | Architecture intelligence | Not started | Dependency graph, route discovery, impact analysis computed from a real repo and exposed in UI |
 | M6 | Incremental indexing | Not started | Signed webhook accepted, forged rejected; duplicate delivery is a no-op; only changed files are re-embedded |
@@ -35,6 +35,20 @@ DevKnowledge is a repository-aware code intelligence platform. A developer conne
 | M9 | Testing, evaluation, deployment | Not started | Full test suite green; reproducible eval report committed; production Docker config documented |
 
 Status legend: Completed / Partially completed / Not implemented / Blocked.
+
+### M3 verification results (2026-12-11)
+
+| Check | Result |
+|-------|--------|
+| `pytest -q` | 41 passed |
+| `ruff check .` / `mypy` | clean |
+| Tarball extraction with unsafe/binary/ignored files | tested |
+| Tree-sitter symbol + import extraction (Python, TypeScript) | tested |
+| Chunk metadata and line bounds | tested |
+| Pipeline idempotency and changed-file replacement | tested against SQLite |
+| Full worker job with stubbed GitHub/embeddings | tested end to end |
+| Live GitHub tarball download | **not tested** — stubbed HTTP transport |
+| Live Gemini embeddings | **not tested** — deterministic offline provider used in tests |
 
 ### M2 verification results (2026-12-10)
 

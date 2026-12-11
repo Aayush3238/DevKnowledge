@@ -14,9 +14,7 @@ from .errors import InsufficientRole, WorkspaceNotFound, WorkspaceSlugTaken
 ROLE_RANK = {"viewer": 0, "member": 1, "admin": 2, "owner": 3}
 
 
-async def member_role(
-    session: AsyncSession, workspace_id: uuid.UUID, user_id: uuid.UUID
-) -> str | None:
+async def member_role(session: AsyncSession, workspace_id: uuid.UUID, user_id: uuid.UUID) -> str | None:
     row = await session.get(WorkspaceMember, (workspace_id, user_id))
     return row.role if row else None
 
@@ -76,9 +74,7 @@ async def list_members(session: AsyncSession, workspace_id: uuid.UUID) -> list[d
     ]
 
 
-async def add_member(
-    session: AsyncSession, workspace_id: uuid.UUID, *, email: str, role: str
-) -> dict[str, object]:
+async def add_member(session: AsyncSession, workspace_id: uuid.UUID, *, email: str, role: str) -> dict[str, object]:
     if role not in ROLE_RANK:
         raise InsufficientRole(message="Unknown workspace role.")
     user = await session.scalar(select(User).where(User.email == email.strip().lower()))

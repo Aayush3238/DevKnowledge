@@ -323,8 +323,10 @@ These tables are needed to make "we improved retrieval" a measured statement rat
 ## 7. Migration sequence
 
 - `0001_initial_schema` (implemented in M1): extensions (`citext`, `pg_trgm`, `vector`), 8 enum types, and the 9 identity/workspace/repository/job tables plus indexes, constraints and `updated_at` triggers.
-- M3 adds `repository_files`, `code_chunks`, `embedding_profiles`, `chunk_embeddings`, `code_symbols`, `code_relationships`, `api_endpoints`.
+- `0002_code_intelligence` (implemented in M3) adds `repository_files`, `code_chunks`, `embedding_profiles`, `chunk_embeddings`, `code_symbols`, `code_relationships`, `api_endpoints`, plus FTS/trigram/HNSW indexes and `updated_at` triggers.
 - M4 adds `conversations`, `messages`; M9 adds eval tables.
+
+`0002_code_intelligence` compiles offline with a `VECTOR(768)` column and HNSW cosine index. The embedding dimension is pinned to 768 for the active Gemini profile; changing models creates a new profile and a re-embed job.
 
 This split keeps each migration tied to a milestone that can be tested. `0001_initial_schema` compiles in Alembic offline mode (34 DDL statements) but has not been applied to a live PostgreSQL instance in this environment.
 

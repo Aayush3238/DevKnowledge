@@ -87,14 +87,10 @@ async def list_members(
     session: AsyncSession = Depends(get_session),
 ) -> list[MemberResponse]:
     await service.require_workspace(session, workspace_id, user.id)
-    return [
-        MemberResponse(**member) for member in await service.list_members(session, workspace_id)
-    ]
+    return [MemberResponse(**member) for member in await service.list_members(session, workspace_id)]
 
 
-@router.post(
-    "/{workspace_id}/members", response_model=MemberResponse, status_code=status.HTTP_201_CREATED
-)
+@router.post("/{workspace_id}/members", response_model=MemberResponse, status_code=status.HTTP_201_CREATED)
 async def add_member(
     workspace_id: uuid.UUID,
     payload: MemberCreate,
@@ -102,9 +98,7 @@ async def add_member(
     session: AsyncSession = Depends(get_session),
 ) -> MemberResponse:
     await service.require_workspace(session, workspace_id, user.id, "admin")
-    return MemberResponse(
-        **await service.add_member(session, workspace_id, email=payload.email, role=payload.role)
-    )
+    return MemberResponse(**await service.add_member(session, workspace_id, email=payload.email, role=payload.role))
 
 
 @router.patch("/{workspace_id}/members/{member_user_id}", response_model=MemberResponse)
@@ -116,9 +110,7 @@ async def update_member(
     session: AsyncSession = Depends(get_session),
 ) -> MemberResponse:
     await service.require_workspace(session, workspace_id, user.id, "owner")
-    return MemberResponse(
-        **await service.update_member(session, workspace_id, member_user_id, role=payload.role)
-    )
+    return MemberResponse(**await service.update_member(session, workspace_id, member_user_id, role=payload.role))
 
 
 @router.delete("/{workspace_id}/members/{member_user_id}", status_code=status.HTTP_204_NO_CONTENT)
