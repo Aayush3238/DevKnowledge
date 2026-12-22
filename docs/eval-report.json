@@ -1,0 +1,224 @@
+{
+  "generated_at": "2026-12-20T13:26:40.027580+00:00",
+  "top_k": 8,
+  "embedding_model": "deterministic-local-v1",
+  "llm_model": "deterministic-grounded-v1",
+  "strategies": {
+    "keyword": {
+      "aggregate": {
+        "precision_at_k": 0.2083,
+        "recall_at_k": 0.3333,
+        "mrr": 0.6667,
+        "faithfulness": 1.0,
+        "citation_correctness": 1.0,
+        "context_relevance": 0.6667,
+        "latency_ms": 21.0,
+        "prompt_tokens": 0.0,
+        "completion_tokens": 63.3333
+      },
+      "cases": [
+        {
+          "query": "top_level function in app.py",
+          "category": "symbol_search",
+          "precision_at_k": 0.25,
+          "recall_at_k": 0.4,
+          "mrr": 1.0,
+          "faithfulness": 1.0,
+          "citation_correctness": 1.0,
+          "context_relevance": 1.0,
+          "latency_ms": 20,
+          "prompt_tokens": 0,
+          "completion_tokens": 83
+        },
+        {
+          "query": "Service class and its methods",
+          "category": "architecture",
+          "precision_at_k": 0.375,
+          "recall_at_k": 0.6,
+          "mrr": 1.0,
+          "faithfulness": 1.0,
+          "citation_correctness": 1.0,
+          "context_relevance": 1.0,
+          "latency_ms": 22,
+          "prompt_tokens": 0,
+          "completion_tokens": 107
+        },
+        {
+          "query": "How does the payment gateway retry failed charges?",
+          "category": "unanswerable",
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "faithfulness": 1.0,
+          "citation_correctness": 1.0,
+          "context_relevance": 0.0,
+          "latency_ms": 21,
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      ]
+    },
+    "vector": {
+      "aggregate": {
+        "precision_at_k": 0.4167,
+        "recall_at_k": 0.6667,
+        "mrr": 0.6667,
+        "faithfulness": 0.6667,
+        "citation_correctness": 0.6667,
+        "context_relevance": 0.6667,
+        "latency_ms": 18.3333,
+        "prompt_tokens": 0.0,
+        "completion_tokens": 86.3333
+      },
+      "cases": [
+        {
+          "query": "top_level function in app.py",
+          "category": "symbol_search",
+          "precision_at_k": 0.625,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "faithfulness": 1.0,
+          "citation_correctness": 1.0,
+          "context_relevance": 1.0,
+          "latency_ms": 22,
+          "prompt_tokens": 0,
+          "completion_tokens": 100
+        },
+        {
+          "query": "Service class and its methods",
+          "category": "architecture",
+          "precision_at_k": 0.625,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "faithfulness": 1.0,
+          "citation_correctness": 1.0,
+          "context_relevance": 1.0,
+          "latency_ms": 14,
+          "prompt_tokens": 0,
+          "completion_tokens": 58
+        },
+        {
+          "query": "How does the payment gateway retry failed charges?",
+          "category": "unanswerable",
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "faithfulness": 0.0,
+          "citation_correctness": 0.0,
+          "context_relevance": 0.0,
+          "latency_ms": 19,
+          "prompt_tokens": 0,
+          "completion_tokens": 101
+        }
+      ]
+    },
+    "hybrid": {
+      "aggregate": {
+        "precision_at_k": 0.4167,
+        "recall_at_k": 0.6667,
+        "mrr": 0.6667,
+        "faithfulness": 0.6667,
+        "citation_correctness": 0.6667,
+        "context_relevance": 0.6667,
+        "latency_ms": 16.6667,
+        "prompt_tokens": 0.0,
+        "completion_tokens": 102.6667
+      },
+      "cases": [
+        {
+          "query": "top_level function in app.py",
+          "category": "symbol_search",
+          "precision_at_k": 0.625,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "faithfulness": 1.0,
+          "citation_correctness": 1.0,
+          "context_relevance": 1.0,
+          "latency_ms": 16,
+          "prompt_tokens": 0,
+          "completion_tokens": 100
+        },
+        {
+          "query": "Service class and its methods",
+          "category": "architecture",
+          "precision_at_k": 0.625,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "faithfulness": 1.0,
+          "citation_correctness": 1.0,
+          "context_relevance": 1.0,
+          "latency_ms": 18,
+          "prompt_tokens": 0,
+          "completion_tokens": 107
+        },
+        {
+          "query": "How does the payment gateway retry failed charges?",
+          "category": "unanswerable",
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "faithfulness": 0.0,
+          "citation_correctness": 0.0,
+          "context_relevance": 0.0,
+          "latency_ms": 16,
+          "prompt_tokens": 0,
+          "completion_tokens": 101
+        }
+      ]
+    },
+    "hybrid_rerank": {
+      "aggregate": {
+        "precision_at_k": 0.4167,
+        "recall_at_k": 0.6667,
+        "mrr": 0.6667,
+        "faithfulness": 0.6667,
+        "citation_correctness": 0.6667,
+        "context_relevance": 0.6667,
+        "latency_ms": 15.3333,
+        "prompt_tokens": 0.0,
+        "completion_tokens": 102.6667
+      },
+      "cases": [
+        {
+          "query": "top_level function in app.py",
+          "category": "symbol_search",
+          "precision_at_k": 0.625,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "faithfulness": 1.0,
+          "citation_correctness": 1.0,
+          "context_relevance": 1.0,
+          "latency_ms": 10,
+          "prompt_tokens": 0,
+          "completion_tokens": 100
+        },
+        {
+          "query": "Service class and its methods",
+          "category": "architecture",
+          "precision_at_k": 0.625,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "faithfulness": 1.0,
+          "citation_correctness": 1.0,
+          "context_relevance": 1.0,
+          "latency_ms": 20,
+          "prompt_tokens": 0,
+          "completion_tokens": 107
+        },
+        {
+          "query": "How does the payment gateway retry failed charges?",
+          "category": "unanswerable",
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "faithfulness": 0.0,
+          "citation_correctness": 0.0,
+          "context_relevance": 0.0,
+          "latency_ms": 16,
+          "prompt_tokens": 0,
+          "completion_tokens": 101
+        }
+      ]
+    }
+  }
+}
