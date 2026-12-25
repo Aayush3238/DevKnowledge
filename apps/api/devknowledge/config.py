@@ -71,6 +71,9 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def require_async_driver(cls, value: str) -> str:
+        # Managed providers (e.g. Render) supply postgresql:// URLs; normalize to asyncpg.
+        if value.startswith(("postgresql://", "postgres://")):
+            value = "postgresql+asyncpg://" + value.split("://", 1)[1]
         if not value.startswith("postgresql+asyncpg://"):
             raise ValueError("DATABASE_URL must use the postgresql+asyncpg:// scheme")
         return value
