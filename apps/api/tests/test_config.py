@@ -34,9 +34,14 @@ def test_production_rejects_debug() -> None:
         )
 
 
+def test_managed_postgres_urls_are_normalized_to_asyncpg() -> None:
+    settings = Settings(database_url="postgresql://user:pass@render-host:5432/devknowledge")
+    assert settings.database_url == "postgresql+asyncpg://user:pass@render-host:5432/devknowledge"
+
+
 def test_database_url_must_be_async() -> None:
     with pytest.raises(ValidationError, match="postgresql\\+asyncpg"):
-        Settings(database_url="postgresql://localhost/devknowledge")
+        Settings(database_url="mysql://localhost/devknowledge")
 
 
 def test_settings_are_cached(monkeypatch: pytest.MonkeyPatch) -> None:

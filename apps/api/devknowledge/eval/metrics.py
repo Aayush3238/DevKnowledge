@@ -31,9 +31,12 @@ def citation_correctness(claims: list[dict[str, object]], retrieved: set[uuid.UU
     if not source_claims:
         return 1.0
     valid = 0
+    allowed = {str(value) for value in retrieved}
     for claim in source_claims:
-        citations = claim.get("citations") or []
-        if citations and all(str(item.get("chunk_id")) in {str(value) for value in retrieved} for item in citations):
+        citations = claim.get("citations")
+        if not isinstance(citations, list) or not citations:
+            continue
+        if all(isinstance(item, dict) and str(item.get("chunk_id")) in allowed for item in citations):
             valid += 1
     return valid / len(source_claims)
 

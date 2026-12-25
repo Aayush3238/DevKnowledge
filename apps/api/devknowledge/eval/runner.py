@@ -31,6 +31,10 @@ def _as_int(value: object) -> int:
     return int(value) if isinstance(value, (int, float, str)) else 0
 
 
+def _as_float(value: object) -> float:
+    return float(value) if isinstance(value, (int, float, str)) else 0.0
+
+
 def _faithfulness(claims: list[dict[str, object]], candidates_by_id: Mapping[str, Candidate]) -> float:
     source = [claim for claim in claims if claim.get("kind") == "source"]
     if not source:
@@ -175,7 +179,7 @@ async def run_eval(
             rows.append({"query": case.query, "category": case.category, **metrics})
 
         run.metrics = {
-            key: round(sum(row[key] for row in rows) / len(rows), 4)
+            key: round(sum(_as_float(row[key]) for row in rows) / len(rows), 4)
             for key in (
                 "precision_at_k",
                 "recall_at_k",

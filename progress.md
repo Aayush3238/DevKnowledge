@@ -119,6 +119,14 @@ Updated: 2026-12-08 (M0)
 - Redesigned landing, auth, dashboard (metrics strip, repository table, recent conversations), settings (members management) and repository workspace (persistent file/endpoint sidebar + tabbed main area).
 - Wired clickable citations → Monaco code drawer, dagre layered graph layout with edge-type filters + impact analysis, SSE step streaming for investigations, and score breakdowns in search.
 
+## Render deployment setup (2026-12-25)
+
+- Added `render.yaml` Blueprint: managed Postgres 16 (pgvector), Key Value (Redis-compatible), FastAPI, ARQ worker, Next.js.
+- Added runtime API reverse proxy in `apps/web` (`lib/proxy.ts` + route handlers for `/api/*`, `/health/*`, `/webhooks/*`, `/docs`, `/openapi.json`) so cookies stay first-party and `API_UPSTREAM` is configured at runtime without rebuilding the image.
+- Normalized managed Postgres `postgresql://` URLs to `postgresql+asyncpg://` in Settings; added `start-api.sh` (runs `alembic upgrade head` then uvicorn on `$PORT`) and `start-worker.sh`.
+- Added `docs/deployment-render.md` with exact GitHub OAuth callback and webhook URLs, secrets, and verification steps.
+- Fixed remaining mypy typing errors in `eval/metrics.py` and `eval/runner.py`; 63 backend tests pass.
+
 ## Decisions resolved (2026-12-08)
 
 - Hosted AI provider: **Gemini** key supplied for M3/M4 evaluation, with local Ollama fallback. Key is not stored in the repository, docs, or logs; it must be rotated in Google AI Studio because it was shared in chat.
