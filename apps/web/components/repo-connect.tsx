@@ -64,9 +64,15 @@ export function RepoConnect({ workspaceId }: { workspaceId: string }) {
                 (loadError instanceof ApiError && loadError.code === "GITHUB_NOT_CONNECTED" ? (
                   <div className="py-8 text-xs text-[#8b95a5]">
                     Connect your GitHub account first.{" "}
-                    <a className="text-[#7aa2f7] underline" href="/api/v1/auth/github/start">
+                    <button
+                      className="text-[#7aa2f7] underline"
+                      onClick={() => {
+                        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                        window.location.href = "/api/v1/auth/github/start";
+                      }}
+                    >
                       Start GitHub OAuth
-                    </a>
+                    </button>
                   </div>
                 ) : (
                   <ErrorState message={loadError instanceof Error ? loadError.message : "GitHub error"} />
