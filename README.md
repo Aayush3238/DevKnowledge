@@ -65,6 +65,11 @@ $env:PYTHONPATH="apps/api"; .venv/Scripts/python.exe -m alembic upgrade head --s
 
 Web checks: `cd apps/web && npm install && npm run typecheck && npm run lint && npm run build`.
 
+### Deploy on Render
+
+`render.yaml` is a Render Blueprint covering Postgres + pgvector, Key Value, API, ARQ worker and Next.js.
+Follow `docs/deployment-render.md` for the exact GitHub OAuth callback URL, webhook URL, and secrets.
+
 ## Honesty note
 
 No feature is described as working until it has been implemented and verified. Integration with GitHub and hosted AI providers will be marked explicitly as unverified until real credentials are available and the flows are tested.
