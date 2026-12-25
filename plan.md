@@ -32,7 +32,7 @@ DevKnowledge is a repository-aware code intelligence platform. A developer conne
 | M6 | Incremental indexing | **Partially completed** — 55 tests pass; live GitHub webhook not delivered | Signed webhook accepted, forged rejected; duplicate delivery is a no-op; only changed files are re-embedded |
 | M7 | Agentic investigation | **Partially completed** — 58 tests pass; no live LLM tool-calling used | Bounded tool loop with step/token limits; injection fixture in a repo file cannot alter instructions; fallback to plain RAG works |
 | M8 | Product polish | **Partially completed** — build/lint/typecheck pass; landing/auth visually checked; authenticated flows not exercised (no running API locally) | All 10 screens implemented; Playwright walkthrough of the main flows; empty/loading/error states verified |
-| M9 | Testing, evaluation, deployment | Not started | Full test suite green; reproducible eval report committed; production Docker config documented |
+| M9 | Testing, evaluation, deployment | **Partially completed** — 63 tests pass, eval report committed, Render Blueprint ready; live deploy verification pending | Full test suite green; reproducible eval report committed; production Docker config documented |
 
 Status legend: Completed / Partially completed / Not implemented / Blocked.
 
