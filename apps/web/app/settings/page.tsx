@@ -62,9 +62,15 @@ function SettingsContent() {
             ))}
           </div>
           {!user?.has_github_connection && (
-            <a className="mt-3 inline-block font-mono text-[11px] text-primary underline underline-offset-4" href="/api/v1/auth/github/start">
+            <button
+              className="mt-3 block font-mono text-[11px] text-primary underline underline-offset-4"
+              onClick={() => {
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                window.location.href = "/api/v1/auth/github/start";
+              }}
+            >
               Connect GitHub →
-            </a>
+            </button>
           )}
         </div>
 

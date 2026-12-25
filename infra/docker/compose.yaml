@@ -102,6 +102,7 @@ services:
       dockerfile: infra/docker/Dockerfile.web
     environment:
       API_UPSTREAM: http://api:8000
+      PORT: 3000
     ports:
       - "3000:3000"
     depends_on:
