@@ -1,0 +1,116 @@
+# DevKnowledge — Render Blueprint
+# Deploy: Render Dashboard -> New -> Blueprint -> connect https://github.com/Aayush3238/DevKnowledge.git
+# See docs/deployment-render.md for required OAuth/webhook URLs and secrets.
+
+services:
+  - type: keyvalue
+    name: devknowledge-redis
+    plan: 256mb
+    region: oregon
+    ipAllowList: [] # private network only
+    maxmemoryPolicy: noeviction
+    persistenceMode: journal-snapshot
+
+  - type: web
+    name: devknowledge-api
+    runtime: docker
+    plan: 0.5c-512mb
+    region: oregon
+    dockerfilePath: ./infra/docker/Dockerfile.api
+    dockerContext: .
+    dockerCommand: sh ./infra/docker/start-api.sh
+    healthCheckPath: /health/live
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: devknowledge-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: devknowledge-redis
+          property: connectionString
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CSRF_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        sync: false # Fernet key generated locally
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_WEBHOOK_SECRET
+        sync: false
+      - key: GITHUB_OAUTH_REDIRECT_URI
+        sync: false # https://devknowledge-web.onrender.com/api/v1/auth/github/callback
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: EMBEDDING_PROVIDER
+        value: gemini
+      - key: EMBEDDING_DIMENSION
+        value: "768"
+
+  - type: worker
+    name: devknowledge-worker
+    runtime: docker
+    plan: 0.5c-512mb
+    region: oregon
+    dockerfilePath: ./infra/docker/Dockerfile.api
+    dockerContext: .
+    dockerCommand: sh ./infra/docker/start-worker.sh
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: devknowledge-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: devknowledge-redis
+          property: connectionString
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CSRF_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: EMBEDDING_PROVIDER
+        value: gemini
+      - key: EMBEDDING_DIMENSION
+        value: "768"
+
+  - type: web
+    name: devknowledge-web
+    runtime: docker
+    plan: 0.5c-512mb
+    region: oregon
+    dockerfilePath: ./infra/docker/Dockerfile.web
+    dockerContext: .
+    healthCheckPath: /health/live
+    envVars:
+      - key: API_UPSTREAM
+        value: https://devknowledge-api.onrender.com
+      - key: PORT
+        value: "3000"
+
+databases:
+  - name: devknowledge-db
+    plan: 0.1c-256mb
+    region: oregon
+    postgresMajorVersion: "16"
+    databaseName: devknowledge
