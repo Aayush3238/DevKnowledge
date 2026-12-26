@@ -108,6 +108,21 @@ services:
     depends_on:
       - api
 
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-172.197.221.185}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+
   ollama:
     profiles: ["local-ai"]
     image: ollama/ollama:latest
@@ -120,3 +135,5 @@ volumes:
   pgdata:
   redisdata:
   ollamadata:
+  caddy_data:
+  caddy_config:
