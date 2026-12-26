@@ -15,9 +15,19 @@ def test_local_defaults_are_valid() -> None:
     assert settings.llm_provider == "ollama"
 
 
-def test_production_requires_all_secrets() -> None:
+def test_production_requires_core_secrets() -> None:
     with pytest.raises(ValidationError, match="Missing required production settings"):
         Settings(environment="production")
+
+
+def test_production_allows_optional_github_integrations_to_be_unset() -> None:
+    settings = Settings(
+        environment="production",
+        session_secret="s",
+        csrf_secret="c",
+        encryption_key="xLOPCkmcenbohHnItl4M5pQsBgyWUiGRCAJA1PrTG-8=",
+    )
+    assert settings.github_client_id == ""
 
 
 def test_production_rejects_debug() -> None:

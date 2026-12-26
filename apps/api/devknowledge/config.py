@@ -83,13 +83,12 @@ class Settings(BaseSettings):
         if self.environment == "production":
             if self.debug:
                 raise ValueError("DEBUG must be false in production")
+            # Core security secrets are mandatory; GitHub OAuth/webhook credentials are
+            # optional integrations that can be configured after first deploy.
             required = (
                 "session_secret",
                 "csrf_secret",
                 "encryption_key",
-                "github_client_id",
-                "github_client_secret",
-                "github_webhook_secret",
             )
             missing = [name for name in required if not getattr(self, name)]
             if missing:
