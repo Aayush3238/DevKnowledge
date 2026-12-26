@@ -1,7 +1,7 @@
 FROM node:24-alpine AS deps
 WORKDIR /app
-COPY apps/web/package.json ./
-RUN npm ci --no-audit --no-fund
+COPY apps/web/package.json apps/web/package-lock.json ./
+RUN npm ci --legacy-peer-deps --no-audit --no-fund
 
 FROM deps AS builder
 COPY apps/web/ ./
