@@ -8,6 +8,7 @@ WORKDIR /app
 
 COPY pyproject.toml alembic.ini ./
 COPY apps/api ./apps/api
+COPY infra/docker/start-api.sh infra/docker/start-worker.sh ./infra/docker/
 
 RUN pip install --no-cache-dir ".[dev]" \
     && useradd --create-home --shell /bin/bash appuser \
