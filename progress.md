@@ -127,6 +127,10 @@ Updated: 2026-12-08 (M0)
 - Added `docs/deployment-render.md` with exact GitHub OAuth callback and webhook URLs, secrets, and verification steps.
 - Fixed remaining mypy typing errors in `eval/metrics.py` and `eval/runner.py`; 63 backend tests pass.
 
+## Live deployment fix (2026-12-28)
+
+- Fixed a production-only bug where `redis.asyncio.Redis` was assumed to have ARQ's `enqueue_job`; API now holds a real `ArqRedis` pool (`app.state.arq_redis`) and all enqueue sites (connect, retry, webhook) use it. Previously DB job rows stayed `queued` with `attempts: 0` while the worker sat idle.
+
 ## Decisions resolved (2026-12-08)
 
 - Hosted AI provider: **Gemini** key supplied for M3/M4 evaluation, with local Ollama fallback. Key is not stored in the repository, docs, or logs; it must be rotated in Google AI Studio because it was shared in chat.

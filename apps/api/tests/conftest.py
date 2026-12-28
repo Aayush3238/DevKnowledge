@@ -81,6 +81,9 @@ class FakeRedis:
     async def ping(self) -> bool:
         return True
 
+    async def close(self) -> None:
+        return None
+
     async def set(self, key: str, value: str, ex: int | None = None) -> None:
         self.store[key] = value
 
@@ -132,6 +135,7 @@ async def api_client(app, db_sessionmaker, fake_redis: FakeRedis) -> AsyncIterat
 
     app.dependency_overrides[get_session] = override_session
     app.dependency_overrides[get_redis] = lambda: fake_redis
+    app.state.arq_redis = fake_redis
     async with (
         app.router.lifespan_context(app),
         AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as test_client,
