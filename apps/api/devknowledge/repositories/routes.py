@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import uuid
 
+from arq.connections import ArqRedis
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import JSONResponse
-from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from devknowledge.auth.dependencies import current_user
@@ -14,7 +14,8 @@ from devknowledge.config import Settings
 from devknowledge.github.client import GitHubClient
 from devknowledge.github.dependencies import GitHubCredential, github_credential
 from devknowledge.models.identity import IndexingJob, Repository, User
-from devknowledge.shared.dependencies import get_redis, get_session, get_settings
+from devknowledge.shared.dependencies import get_arq_redis, get_session, get_settings
+from devknowledge.shared.jobs import enqueue
 from devknowledge.workspaces import service as workspace_service
 
 from . import service
@@ -61,7 +62,7 @@ async def connect_repository(
     user: User = Depends(current_user),
     settings: Settings = Depends(get_settings),
     session: AsyncSession = Depends(get_session),
-    redis: Redis = Depends(get_redis),
+    arq_redis: ArqRedis = Depends(get_arq_redis),
 ) -> JSONResponse:
     await workspace_service.require_workspace(session, workspace_id, user.id, "admin")
 
@@ -101,11 +102,9 @@ async def connect_repository(
     session.add(job)
     await session.commit()
 
-    # ARQ adds enqueue_job to the Redis client; redis-py's own type does not declare it.
-    enqueue = getattr(redis, "enqueue_job", None)
-    arq_job = await enqueue("full_index_job", str(job.id)) if enqueue else None
-    if arq_job is not None:
-        job.arq_job_id = arq_job.job_id
+    arq_job_id = await enqueue(arq_redis, "full_index_job", str(job.id))
+    if arq_job_id is not None:
+        job.arq_job_id = arq_job_id
         await session.commit()
 
     return JSONResponse(

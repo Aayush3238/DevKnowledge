@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from arq.connections import create_pool
 from fastapi import FastAPI
 
 from devknowledge import __version__
@@ -24,6 +25,7 @@ from devknowledge.shared.errors import install_error_handlers
 from devknowledge.shared.logging import configure_logging, get_logger
 from devknowledge.shared.middleware import install_request_middleware
 from devknowledge.shared.routes import router as health_router
+from devknowledge.worker.settings import build_redis_settings
 from devknowledge.workspaces.routes import router as workspaces_router
 
 logger = get_logger(__name__)
@@ -38,11 +40,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.engine = engine
     app.state.sessionmaker = build_sessionmaker(engine)
     app.state.redis = build_redis(settings)
+    # Tests inject a fake queue via app.state.arq_redis; no live Redis in test runs.
+    if settings.environment != "test":
+        app.state.arq_redis = await create_pool(build_redis_settings(settings))
 
     logger.info("Application started", extra={"environment": settings.environment})
     try:
         yield
     finally:
+        if getattr(app.state, "arq_redis", None) is not None:
+            await app.state.arq_redis.close()
         await app.state.redis.aclose()
         await engine.dispose()
         logger.info("Application stopped")

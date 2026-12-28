@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from arq.connections import ArqRedis
 from fastapi import APIRouter, Depends, Header, Request, status
 from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
@@ -14,8 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from devknowledge.config import Settings
 from devknowledge.github.webhooks import verify_signature
 from devknowledge.models.identity import IndexingJob, Repository
-from devknowledge.shared.dependencies import get_redis, get_session, get_settings
+from devknowledge.shared.dependencies import get_arq_redis, get_redis, get_session, get_settings
 from devknowledge.shared.errors import envelope
+from devknowledge.shared.jobs import enqueue
 
 router = APIRouter(tags=["webhooks"])
 
@@ -28,6 +30,7 @@ async def github_webhook(
     x_hub_signature_256: str | None = Header(default=None, alias="X-Hub-Signature-256"),
     session: AsyncSession = Depends(get_session),
     redis: Redis = Depends(get_redis),
+    arq_redis: ArqRedis = Depends(get_arq_redis),
     settings: Settings = Depends(get_settings),
 ) -> JSONResponse:
     raw = await request.body()
@@ -79,10 +82,9 @@ async def github_webhook(
         await session.rollback()
         return JSONResponse(status_code=200, content={"duplicate": True})
 
-    enqueue = getattr(redis, "enqueue_job", None)
-    arq_job = await enqueue("incremental_job", str(job.id)) if enqueue else None
-    if arq_job is not None:
-        job.arq_job_id = arq_job.job_id
+    arq_job_id = await enqueue(arq_redis, "incremental_job", str(job.id))
+    if arq_job_id is not None:
+        job.arq_job_id = arq_job_id
         await session.commit()
 
     return JSONResponse(

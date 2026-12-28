@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from typing import cast
 
+from arq.connections import ArqRedis
 from fastapi import Request
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -26,6 +27,10 @@ def get_sessionmaker(request: Request) -> async_sessionmaker[AsyncSession]:
 
 def get_redis(request: Request) -> Redis:
     return cast(Redis, request.app.state.redis)
+
+
+def get_arq_redis(request: Request) -> ArqRedis:
+    return cast(ArqRedis, request.app.state.arq_redis)
 
 
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:

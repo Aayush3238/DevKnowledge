@@ -8,16 +8,17 @@ import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 
+from arq.connections import ArqRedis
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import JSONResponse, StreamingResponse
-from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from devknowledge.auth.dependencies import current_user
 from devknowledge.models.identity import IndexingJob, Repository, User
 from devknowledge.repositories.errors import RepositoryNotFound
-from devknowledge.shared.dependencies import get_redis, get_session
+from devknowledge.shared.dependencies import get_arq_redis, get_session
+from devknowledge.shared.jobs import enqueue
 from devknowledge.workspaces.service import require_workspace
 
 router = APIRouter(tags=["indexing"])
@@ -84,7 +85,7 @@ async def retry_job(
     workspace_id: uuid.UUID = Query(...),
     user: User = Depends(current_user),
     session: AsyncSession = Depends(get_session),
-    redis: Redis = Depends(get_redis),
+    arq_redis: ArqRedis = Depends(get_arq_redis),
 ) -> JSONResponse:
     await require_workspace(session, workspace_id, user.id)
     repository = await session.get(Repository, repository_id)
@@ -105,11 +106,10 @@ async def retry_job(
     job.finished_at = None
     await session.commit()
 
-    enqueue = getattr(redis, "enqueue_job", None)
     name = "incremental_job" if job.kind == "incremental" else "full_index_job"
-    arq_job = await enqueue(name, str(job.id)) if enqueue else None
-    if arq_job is not None:
-        job.arq_job_id = arq_job.job_id
+    arq_job_id = await enqueue(arq_redis, name, str(job.id))
+    if arq_job_id is not None:
+        job.arq_job_id = arq_job_id
         await session.commit()
     return JSONResponse(status_code=status.HTTP_202_ACCEPTED, content={"job_id": str(job.id)})
 
