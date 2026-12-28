@@ -1,4 +1,4 @@
-{$DOMAIN:172.197.221.185} {
+{$CADDY_SITE} {
 	handle /api/* {
 		reverse_proxy api:8000
 	}
