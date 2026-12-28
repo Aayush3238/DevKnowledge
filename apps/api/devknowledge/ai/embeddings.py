@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import math
+import re
 from typing import Any, Protocol, cast, runtime_checkable
 
 from devknowledge.config import Settings
@@ -65,12 +67,36 @@ class GeminiEmbeddingProvider:
         vectors = await self._embed([text], config)
         return vectors[0]
 
+    @staticmethod
+    def _retry_delay(error: object) -> float | None:
+        """Read Google's retryDelay (e.g. '11s') from a 429 RESOURCE_EXHAUSTED body."""
+        payload = getattr(error, "response_json", None)
+        if not isinstance(payload, dict):
+            return None
+        for detail in payload.get("error", {}).get("details", []):
+            delay = detail.get("retryDelay") if isinstance(detail, dict) else None
+            if isinstance(delay, str):
+                match = re.match(r"^([\d.]+)s$", delay)
+                if match:
+                    return min(float(match.group(1)) + 1.0, 90.0)
+        return None
+
     async def _embed(self, texts: list[str], config: dict[str, object]) -> list[list[float]]:
         if not texts:
             return []
-        response = await self._client.aio.models.embed_content(
-            model=self.model_id, contents=texts, config=cast(Any, config)
-        )
+        from google.genai import errors as genai_errors
+
+        for attempt in range(5):
+            try:
+                response = await self._client.aio.models.embed_content(
+                    model=self.model_id, contents=texts, config=cast(Any, config)
+                )
+                break
+            except genai_errors.ClientError as exc:
+                if getattr(exc, "status_code", None) != 429 or attempt == 4:
+                    raise
+                delay = self._retry_delay(exc) or float(5 * (attempt + 1))
+                await asyncio.sleep(delay)
         embeddings = response.embeddings or []
         if len(embeddings) != len(texts):
             raise RuntimeError("Embedding provider returned an unexpected number of vectors")
