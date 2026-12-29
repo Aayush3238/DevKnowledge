@@ -56,7 +56,7 @@ class Settings(BaseSettings):
     max_files_per_repo: int = Field(default=5000, ge=1)
     max_file_bytes: int = Field(default=1_048_576, ge=1)
     ingest_concurrency: int = Field(default=4, ge=1, le=32)
-    embedding_batch_size: int = Field(default=16, ge=1)
+    embedding_batch_size: int = Field(default=8, ge=1)
 
     @field_validator("encryption_key")
     @classmethod

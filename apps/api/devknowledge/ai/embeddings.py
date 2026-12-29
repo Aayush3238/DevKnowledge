@@ -86,14 +86,15 @@ class GeminiEmbeddingProvider:
             return []
         from google.genai import errors as genai_errors
 
-        for attempt in range(5):
+        # Free-tier Gemini quotas are per minute (requests and tokens); honor retryDelay.
+        for attempt in range(12):
             try:
                 response = await self._client.aio.models.embed_content(
                     model=self.model_id, contents=texts, config=cast(Any, config)
                 )
                 break
             except genai_errors.ClientError as exc:
-                if getattr(exc, "status_code", None) != 429 or attempt == 4:
+                if getattr(exc, "status_code", None) != 429 or attempt == 11:
                     raise
                 delay = self._retry_delay(exc) or float(5 * (attempt + 1))
                 await asyncio.sleep(delay)
