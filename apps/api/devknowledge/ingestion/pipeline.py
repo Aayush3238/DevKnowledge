@@ -15,7 +15,6 @@ from devknowledge.ai.embeddings import EmbeddingProvider
 from devknowledge.config import Settings
 from devknowledge.ingestion.chunker import chunk_file
 from devknowledge.ingestion.parser import parse_file
-from devknowledge.ingestion.types import CodeChunk as CodeChunkData
 from devknowledge.ingestion.types import ParsedFile, SourceFile
 from devknowledge.models.code import (
     ApiEndpoint,
@@ -149,7 +148,7 @@ async def index_repository(
     result = PipelineResult(files_seen=len(files), skipped=skipped or [])
     profile = await _ensure_profile(session, provider)
     seen_paths: set[str] = set()
-    pending_chunks: list[tuple[CodeChunkData, uuid.UUID]] = []
+    pending_chunks: list[tuple[str, uuid.UUID]] = []
 
     existing_files = {
         row.path: row
@@ -167,6 +166,23 @@ async def index_repository(
         record = existing_files.get(source.path)
 
         if record and record.content_hash == source.content_hash and record.status == "active":
+            # Chunks already exist; backfill any missing embeddings (e.g. after a
+            # previous run failed during embedding, or when switching profiles).
+            chunk_rows = (
+                await session.execute(select(CodeChunk).where(CodeChunk.file_id == record.id))
+            ).scalars().all()
+            if chunk_rows:
+                embedded = set(
+                    (
+                        await session.execute(
+                            select(ChunkEmbedding.chunk_id).where(
+                                ChunkEmbedding.chunk_id.in_([row.id for row in chunk_rows]),
+                                ChunkEmbedding.profile_id == profile.id,
+                            )
+                        )
+                    ).scalars().all()
+                )
+                pending_chunks.extend((row.content, row.id) for row in chunk_rows if row.id not in embedded)
             result.files_unchanged += 1
             await progress("parse", index, len(files))
             continue
@@ -245,7 +261,7 @@ async def index_repository(
             )
             session.add(chunk_row)
             await session.flush()
-            pending_chunks.append((chunk, chunk_row.id))
+            pending_chunks.append((chunk.content, chunk_row.id))
             result.chunks_written += 1
 
         await progress("parse", index, len(files))
@@ -261,7 +277,7 @@ async def index_repository(
     batch_size = max(1, settings.embedding_batch_size)
     for offset in range(0, len(pending_chunks), batch_size):
         batch = pending_chunks[offset : offset + batch_size]
-        vectors = await provider.embed_documents([chunk.content for chunk, _ in batch])
+        vectors = await provider.embed_documents([content for content, _ in batch])
         for (_, chunk_id), vector in zip(batch, vectors, strict=True):
             session.add(
                 ChunkEmbedding(

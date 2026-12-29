@@ -7,7 +7,7 @@ import io
 import tarfile
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from devknowledge.ai.embeddings import DeterministicEmbeddingProvider
@@ -173,3 +173,26 @@ async def test_pipeline_is_idempotent_and_handles_changed_files(db_sessionmaker)
             select(func.count()).select_from(RepositoryFile).where(RepositoryFile.commit_sha == "sha1")
         )
         assert stale == 0
+
+
+async def test_unchanged_files_backfill_missing_embeddings(db_sessionmaker) -> None:
+    settings = Settings(environment="test", embedding_batch_size=4)
+    provider = DeterministicEmbeddingProvider(64)
+    files = [_source("src/app.py", PYTHON_SOURCE, "python")]
+    async with db_sessionmaker() as session:
+        repository = await _seed_repository(session)
+        await index_repository(
+            session, repository_id=repository.id, commit_sha="sha1", files=files,
+            settings=settings, provider=provider,
+        )
+        total = await session.scalar(select(func.count()).select_from(ChunkEmbedding))
+        assert total and total > 0
+        await session.execute(delete(ChunkEmbedding))
+        await session.commit()
+
+        # Same content hash -> unchanged file, but embeddings must be restored.
+        await index_repository(
+            session, repository_id=repository.id, commit_sha="sha1", files=files,
+            settings=settings, provider=provider,
+        )
+        assert await session.scalar(select(func.count()).select_from(ChunkEmbedding)) == total
