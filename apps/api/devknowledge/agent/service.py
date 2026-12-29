@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from devknowledge.agent.errors import BudgetExceeded, ToolNotAllowed
@@ -15,6 +17,7 @@ from devknowledge.ai.answers import Answer, Claim, validate_answer
 from devknowledge.ai.embeddings import EmbeddingProvider, build_embedding_provider
 from devknowledge.ai.llm import build_llm_provider
 from devknowledge.config import Settings
+from devknowledge.models.code import CodeChunk
 from devknowledge.retrieval import service as retrieval_service
 from devknowledge.retrieval.service import retrieve
 from devknowledge.retrieval.types import Candidate
@@ -85,6 +88,63 @@ async def _fallback_rag(
     return validate_answer(await llm.generate(question, result.candidates), result.candidates)
 
 
+async def _evidence_candidates(
+    session: AsyncSession,
+    repository_id: uuid.UUID,
+    evidence: list[dict[str, Any]],
+    initial: list[Candidate],
+) -> list[Candidate]:
+    """Turn tool-gathered file/symbol evidence into citable chunks."""
+    chunk_ids: set[uuid.UUID] = set()
+    paths: set[str] = set()
+    symbol_names: set[str] = set()
+
+    for item in evidence:
+        tool = item.get("tool")
+        data = item.get("result") or {}
+        if tool == "search_code":
+            for hit in data.get("results", []):
+                with contextlib.suppress(ValueError):
+                    chunk_ids.add(uuid.UUID(str(hit.get("chunk_id", ""))))
+                if hit.get("path"):
+                    paths.add(str(hit["path"]))
+        elif tool == "read_file" and data.get("path"):
+            paths.add(str(data["path"]))
+        elif tool == "find_symbol":
+            for symbol in data.get("symbols", []):
+                if symbol.get("name"):
+                    symbol_names.add(str(symbol["name"]))
+
+    conditions = [CodeChunk.repository_id == repository_id]
+    filters = []
+    if chunk_ids:
+        filters.append(CodeChunk.id.in_(chunk_ids))
+    if paths:
+        filters.append(CodeChunk.file_path.in_(paths))
+    if symbol_names:
+        filters.append(CodeChunk.symbol_name.in_(symbol_names))
+    if not filters:
+        return initial[:12]
+    conditions.append(or_(*filters))
+
+    rows = (await session.execute(select(CodeChunk).where(*conditions).limit(40))).scalars().all()
+    merged: dict[uuid.UUID, Candidate] = {}
+    for row in rows:
+        merged[row.id] = Candidate(
+            chunk_id=row.id,
+            path=row.file_path,
+            symbol_name=row.symbol_name,
+            symbol_type=row.symbol_type,
+            start_line=row.start_line,
+            end_line=row.end_line,
+            content=row.content,
+            imports=list(row.imports or []),
+        )
+    for candidate in initial:
+        merged.setdefault(candidate.chunk_id, candidate)
+    return list(merged.values())[:12]
+
+
 async def investigate(
     session: AsyncSession,
     *,
@@ -126,6 +186,7 @@ async def investigate(
             investigation.steps.append({"n": index, "tool": name, "input": args})
             investigation.evidence.append({"tool": name, "result": result["data"]})
 
+        candidates = await _evidence_candidates(session, repository_id, investigation.evidence, initial.candidates)
         llm = build_llm_provider(settings)
         investigation.answer = validate_answer(await llm.generate(question, candidates), candidates)
         if not investigation.answer.claims:

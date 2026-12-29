@@ -22,9 +22,7 @@ def test_postgres_semantic_expression_compiles() -> None:
 
     from devknowledge.models.code import CodeChunk
 
-    distance = text("chunk_embeddings.embedding <=> CAST(:qvec AS vector) AS distance").bindparams(
-        qvec="[0.1,0.2]"
-    )
+    distance = text("chunk_embeddings.embedding <=> CAST(:qvec AS vector) AS distance").bindparams(qvec="[0.1,0.2]")
     statement = select(CodeChunk, distance).order_by(text("distance ASC"))
     sql = str(statement.compile(dialect=postgresql.dialect()))
     assert "<=>" in sql and "AS distance" in sql

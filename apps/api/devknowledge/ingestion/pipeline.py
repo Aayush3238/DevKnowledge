@@ -169,8 +169,8 @@ async def index_repository(
             # Chunks already exist; backfill any missing embeddings (e.g. after a
             # previous run failed during embedding, or when switching profiles).
             chunk_rows = (
-                await session.execute(select(CodeChunk).where(CodeChunk.file_id == record.id))
-            ).scalars().all()
+                (await session.execute(select(CodeChunk).where(CodeChunk.file_id == record.id))).scalars().all()
+            )
             if chunk_rows:
                 embedded = set(
                     (
@@ -180,7 +180,9 @@ async def index_repository(
                                 ChunkEmbedding.profile_id == profile.id,
                             )
                         )
-                    ).scalars().all()
+                    )
+                    .scalars()
+                    .all()
                 )
                 pending_chunks.extend((row.content, row.id) for row in chunk_rows if row.id not in embedded)
             result.files_unchanged += 1

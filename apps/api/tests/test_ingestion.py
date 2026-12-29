@@ -182,8 +182,12 @@ async def test_unchanged_files_backfill_missing_embeddings(db_sessionmaker) -> N
     async with db_sessionmaker() as session:
         repository = await _seed_repository(session)
         await index_repository(
-            session, repository_id=repository.id, commit_sha="sha1", files=files,
-            settings=settings, provider=provider,
+            session,
+            repository_id=repository.id,
+            commit_sha="sha1",
+            files=files,
+            settings=settings,
+            provider=provider,
         )
         total = await session.scalar(select(func.count()).select_from(ChunkEmbedding))
         assert total and total > 0
@@ -192,7 +196,11 @@ async def test_unchanged_files_backfill_missing_embeddings(db_sessionmaker) -> N
 
         # Same content hash -> unchanged file, but embeddings must be restored.
         await index_repository(
-            session, repository_id=repository.id, commit_sha="sha1", files=files,
-            settings=settings, provider=provider,
+            session,
+            repository_id=repository.id,
+            commit_sha="sha1",
+            files=files,
+            settings=settings,
+            provider=provider,
         )
         assert await session.scalar(select(func.count()).select_from(ChunkEmbedding)) == total

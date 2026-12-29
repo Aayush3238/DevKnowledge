@@ -93,11 +93,7 @@ class GeminiLLMProvider:
             f"{candidate.content}"
             for candidate in candidates
         )
-        prompt = (
-            f"Previous messages: {json.dumps(history or [])}\n\n"
-            f"Question: {question}\n\n"
-            f"Source context:\n{context}"
-        )
+        prompt = f"Previous messages: {json.dumps(history or [])}\n\nQuestion: {question}\n\nSource context:\n{context}"
         from google.genai import errors as genai_errors
         from google.genai import types
 

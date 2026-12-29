@@ -38,6 +38,39 @@ EVAL_CASES: tuple[EvalCase, ...] = (
     ),
 )
 
+EVENTRELAY_CASES: tuple[EvalCase, ...] = (
+    EvalCase(
+        query="Where is authentication implemented?",
+        expected_files=("EventRelay-main/api/src/middleware/auth.js",),
+        expected_symbols=("requireJwt", "requireApiKey"),
+        category="architecture",
+    ),
+    EvalCase(
+        query="Where is the database connection pool created?",
+        expected_files=("EventRelay-main/api/src/db/pool.js",),
+        expected_symbols=(),
+        category="symbol_search",
+    ),
+    EvalCase(
+        query="How are event delivery endpoints registered?",
+        expected_files=("EventRelay-main/api/src/routes/events.js", "EventRelay-main/api/src/routes/deliveries.js"),
+        expected_symbols=(),
+        category="api_discovery",
+    ),
+    EvalCase(
+        query="What is the Kubernetes deployment manifest for the billing service?",
+        expected_files=(),
+        expected_symbols=(),
+        category="unanswerable",
+        difficulty="hard",
+        unanswerable=True,
+    ),
+)
+
+EVAL_CASES_BY_REPO: dict[str, tuple[EvalCase, ...]] = {
+    "eventrelay": EVENTRELAY_CASES,
+}
+
 STRATEGIES: tuple[dict[str, object], ...] = (
     {"name": "keyword", "mode": "keyword", "rerank": False},
     {"name": "vector", "mode": "semantic", "rerank": False},

@@ -11,9 +11,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from devknowledge.ai.embeddings import EmbeddingProvider, build_embedding_provider
-from devknowledge.ai.llm import build_llm_provider
+from devknowledge.ai.llm import LLMProvider, build_llm_provider
 from devknowledge.config import Settings
-from devknowledge.eval.dataset import EVAL_CASES, STRATEGIES
+from devknowledge.eval.dataset import EVAL_CASES, STRATEGIES, EvalCase
 from devknowledge.eval.metrics import (
     citation_correctness,
     context_relevance,
@@ -63,14 +63,16 @@ async def run_eval(
     repository_id: uuid.UUID,
     settings: Settings,
     provider: EmbeddingProvider | None = None,
+    llm: LLMProvider | None = None,
+    cases: tuple[EvalCase, ...] = EVAL_CASES,
     top_k: int = 8,
     strategies: tuple[dict[str, object], ...] = STRATEGIES,
 ) -> dict[str, object]:
     """Run every strategy against every evaluation case and persist the measurements."""
     embeddings = provider or build_embedding_provider(settings)
-    llm = build_llm_provider(settings)
+    generator: LLMProvider = llm if llm is not None else build_llm_provider(settings)
     queries: list[EvalQuery] = []
-    for case in EVAL_CASES:
+    for case in cases:
         queries.append(
             EvalQuery(
                 repository_id=repository_id,
@@ -88,7 +90,7 @@ async def run_eval(
         "generated_at": datetime.now(UTC).isoformat(),
         "top_k": top_k,
         "embedding_model": embeddings.model_id,
-        "llm_model": llm.model_id,
+        "llm_model": generator.model_id,
         "strategies": {},
     }
 
@@ -101,7 +103,7 @@ async def run_eval(
         )
         session.add(run)
         await session.flush()
-        for case, query_row in zip(EVAL_CASES, queries, strict=True):
+        for case, query_row in zip(cases, queries, strict=True):
             result = await retrieve(
                 session,
                 repository_id=repository_id,
@@ -136,7 +138,7 @@ async def run_eval(
             relevant = {row.id for row in relevant_rows}
             retrieved = [candidate.chunk_id for candidate in result.candidates]
             candidates_by_id = {str(candidate.chunk_id): candidate for candidate in result.candidates}
-            answer = await llm.generate(case.query, result.candidates)
+            answer = await generator.generate(case.query, result.candidates)
             claims = [claim.as_dict() for claim in answer.claims]
             faithfulness = _faithfulness(claims, candidates_by_id)
             citations = citation_correctness(claims, set(retrieved))

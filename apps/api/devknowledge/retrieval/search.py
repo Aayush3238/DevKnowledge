@@ -143,10 +143,7 @@ async def semantic_search(
             )
         )
     ).all()
-    scored = [
-        (_cosine(vector, list(embedding or [])), _candidate(row))
-        for row, embedding in sqlite_rows
-    ]
+    scored = [(_cosine(vector, list(embedding or [])), _candidate(row)) for row, embedding in sqlite_rows]
     scored.sort(key=lambda item: item[0], reverse=True)
     candidates = []
     for index, (score, candidate) in enumerate(scored[:limit], start=1):

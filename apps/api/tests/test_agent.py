@@ -81,6 +81,26 @@ async def test_investigation_is_bounded_and_grounded(api_client: AsyncClient, db
     assert body["budget"]["steps"] == len(body["steps"])
 
 
+async def test_investigation_incorporates_tool_evidence(db_sessionmaker, api_client, settings: Settings) -> None:
+    from devknowledge.agent.service import _evidence_candidates, investigate
+
+    from .test_chat import _prepare
+
+    _workspace_id, repository_id = await _prepare(db_sessionmaker, api_client, "evidence@example.com")
+    evidence = [{"tool": "find_symbol", "result": {"symbols": [{"name": "run"}]}}]
+    async with db_sessionmaker() as session:
+        candidates = await _evidence_candidates(session, repository_id, evidence, [])
+        assert any(candidate.symbol_name == "run" for candidate in candidates)
+        investigation = await investigate(
+            session,
+            repository_id=repository_id,
+            question="What happens when a user logs in?",
+            settings=settings,
+        )
+        assert investigation.answer is not None
+        assert investigation.answer.citations
+
+
 async def test_disallowed_tool_and_unsafe_path_are_rejected(db_sessionmaker, settings: Settings) -> None:
     async with db_sessionmaker() as session:
         with pytest.raises(ToolNotAllowed):
