@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import re
 import uuid
+from typing import Any
 
 from sqlalchemy import or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -106,27 +107,33 @@ async def semantic_search(
     vector = await provider.embed_query(query)
     dialect = session.get_bind().dialect.name
     if dialect == "postgresql":
-        rows = (
-            await session.execute(
-                select(CodeChunk, ChunkEmbedding.embedding.cosine_distance(vector).label("distance"))
-                .join(ChunkEmbedding, ChunkEmbedding.chunk_id == CodeChunk.id)
-                .where(
-                    CodeChunk.repository_id == repository_id,
-                    ChunkEmbedding.repository_id == repository_id,
+        vector_literal = "[" + ",".join(f"{value:.8f}" for value in vector) + "]"
+        distance = text("chunk_embeddings.embedding <=> CAST(:qvec AS vector)").bindparams(
+            qvec=vector_literal
+        )
+        rows: list[Any] = list(
+            (
+                await session.execute(
+                    select(CodeChunk, distance.label("distance"))
+                    .join(ChunkEmbedding, ChunkEmbedding.chunk_id == CodeChunk.id)
+                    .where(
+                        CodeChunk.repository_id == repository_id,
+                        ChunkEmbedding.repository_id == repository_id,
+                    )
+                    .order_by(text("distance ASC"))
+                    .limit(limit)
                 )
-                .order_by(text("distance ASC"))
-                .limit(limit)
-            )
-        ).all()
+            ).all()
+        )
         candidates = []
-        for index, (row, distance) in enumerate(rows, start=1):
+        for index, (row, score) in enumerate(rows, start=1):
             candidate = _candidate(row)
             candidate.vector_rank = index
-            candidate.vector_score = 1.0 - float(distance or 0.0)
+            candidate.vector_score = 1.0 - float(score or 0.0)
             candidates.append(candidate)
         return candidates
 
-    rows = (
+    sqlite_rows = (
         await session.execute(
             select(CodeChunk, ChunkEmbedding.embedding)
             .join(ChunkEmbedding, ChunkEmbedding.chunk_id == CodeChunk.id)
@@ -136,7 +143,10 @@ async def semantic_search(
             )
         )
     ).all()
-    scored = [(_cosine(vector, list(embedding or [])), _candidate(row)) for row, embedding in rows]
+    scored = [
+        (_cosine(vector, list(embedding or [])), _candidate(row))
+        for row, embedding in sqlite_rows
+    ]
     scored.sort(key=lambda item: item[0], reverse=True)
     candidates = []
     for index, (score, candidate) in enumerate(scored[:limit], start=1):

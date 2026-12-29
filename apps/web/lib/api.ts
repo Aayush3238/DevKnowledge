@@ -146,7 +146,7 @@ export const api = {
     ),
 
   search: (repositoryId: string, workspaceId: string, query: string, mode = "hybrid") =>
-    apiFetch<SearchResponse>(`/repositories/${repositoryId}/search`, {
+    apiFetch<SearchResponse>(`/repositories/${repositoryId}/search?workspace_id=${workspaceId}`, {
       method: "POST",
       ...json({ query, mode, top_k: 8, rerank: true }),
     }),
