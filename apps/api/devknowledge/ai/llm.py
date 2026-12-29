@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
-from typing import Any, Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable
 
 from devknowledge.ai.answers import Answer, Claim
+from devknowledge.ai.provider_utils import google_retry_delay
 from devknowledge.config import Settings
 from devknowledge.retrieval.types import Candidate
 
@@ -90,15 +92,31 @@ class GeminiLLMProvider:
             f"{candidate.content}"
             for candidate in candidates
         )
-        contents: list[Any] = [
-            {"role": "user", "parts": [f"Previous messages: {json.dumps(history or [])}\nQuestion: {question}"]},
-            {"role": "user", "parts": [f"Source context:\n{context}"]},
-        ]
-        response = await self._client.aio.models.generate_content(
-            model=self.model_id,
-            contents=contents,
-            config={"system_instruction": SYSTEM_PROMPT, "response_mime_type": "application/json"},
+        prompt = (
+            f"Previous messages: {json.dumps(history or [])}\n\n"
+            f"Question: {question}\n\n"
+            f"Source context:\n{context}"
         )
+        from google.genai import errors as genai_errors
+        from google.genai import types
+
+        config = types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT,
+            response_mime_type="application/json",
+        )
+        for attempt in range(8):
+            try:
+                response = await self._client.aio.models.generate_content(
+                    model=self.model_id,
+                    contents=prompt,
+                    config=config,
+                )
+                break
+            except genai_errors.ClientError as exc:
+                if getattr(exc, "status_code", None) != 429 or attempt == 7:
+                    raise
+                delay = google_retry_delay(exc) or float(5 * (attempt + 1))
+                await asyncio.sleep(delay)
         payload = json.loads(response.text or "{}")
         claims = [
             Claim(

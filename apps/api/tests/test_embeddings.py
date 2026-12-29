@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from devknowledge.ai.embeddings import GeminiEmbeddingProvider
+from devknowledge.ai.provider_utils import google_retry_delay
 
 
 def test_retry_delay_reads_google_rate_limit_response() -> None:
@@ -14,5 +14,5 @@ def test_retry_delay_reads_google_rate_limit_response() -> None:
             }
         }
 
-    assert GeminiEmbeddingProvider._retry_delay(FakeError()) == 12.0
-    assert GeminiEmbeddingProvider._retry_delay(object()) is None
+    assert google_retry_delay(FakeError()) == 12.0
+    assert google_retry_delay(object()) is None
