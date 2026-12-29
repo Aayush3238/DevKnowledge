@@ -16,6 +16,20 @@ from .test_chat import _prepare
 from .test_ingestion import PYTHON_SOURCE, _seed_repository, _source
 
 
+def test_postgres_semantic_expression_compiles() -> None:
+    from sqlalchemy import select, text
+    from sqlalchemy.dialects import postgresql
+
+    from devknowledge.models.code import CodeChunk
+
+    distance = text("chunk_embeddings.embedding <=> CAST(:qvec AS vector) AS distance").bindparams(
+        qvec="[0.1,0.2]"
+    )
+    statement = select(CodeChunk, distance).order_by(text("distance ASC"))
+    sql = str(statement.compile(dialect=postgresql.dialect()))
+    assert "<=>" in sql and "AS distance" in sql
+
+
 async def _indexed_repository(db_sessionmaker):
     settings = Settings(environment="test")
     provider = DeterministicEmbeddingProvider(64)

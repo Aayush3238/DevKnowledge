@@ -108,13 +108,13 @@ async def semantic_search(
     dialect = session.get_bind().dialect.name
     if dialect == "postgresql":
         vector_literal = "[" + ",".join(f"{value:.8f}" for value in vector) + "]"
-        distance = text("chunk_embeddings.embedding <=> CAST(:qvec AS vector)").bindparams(
+        distance = text("chunk_embeddings.embedding <=> CAST(:qvec AS vector) AS distance").bindparams(
             qvec=vector_literal
         )
         rows: list[Any] = list(
             (
                 await session.execute(
-                    select(CodeChunk, distance.label("distance"))
+                    select(CodeChunk, distance)
                     .join(ChunkEmbedding, ChunkEmbedding.chunk_id == CodeChunk.id)
                     .where(
                         CodeChunk.repository_id == repository_id,
