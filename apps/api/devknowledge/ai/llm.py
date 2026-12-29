@@ -10,6 +10,7 @@ from devknowledge.ai.answers import Answer, Claim
 from devknowledge.ai.provider_utils import google_retry_delay
 from devknowledge.config import Settings
 from devknowledge.retrieval.types import Candidate
+from devknowledge.shared.logging import get_logger
 
 SYSTEM_PROMPT = (
     "You answer questions about a software repository using only the provided source context.\n"
@@ -104,20 +105,27 @@ class GeminiLLMProvider:
             system_instruction=SYSTEM_PROMPT,
             response_mime_type="application/json",
         )
-        for attempt in range(8):
-            try:
-                response = await self._client.aio.models.generate_content(
-                    model=self.model_id,
-                    contents=prompt,
-                    config=config,
-                )
-                break
-            except genai_errors.ClientError as exc:
-                if getattr(exc, "status_code", None) != 429 or attempt == 7:
-                    raise
-                delay = google_retry_delay(exc) or float(5 * (attempt + 1))
-                await asyncio.sleep(delay)
-        payload = json.loads(response.text or "{}")
+        try:
+            for attempt in range(8):
+                try:
+                    response = await self._client.aio.models.generate_content(
+                        model=self.model_id,
+                        contents=prompt,
+                        config=config,
+                    )
+                    break
+                except genai_errors.ClientError as exc:
+                    if getattr(exc, "status_code", None) != 429 or attempt == 7:
+                        raise
+                    delay = google_retry_delay(exc) or float(5 * (attempt + 1))
+                    await asyncio.sleep(delay)
+            payload = json.loads(response.text or "{}")
+        except Exception as exc:  # noqa: BLE001 - degrade to grounded deterministic answer
+            get_logger(__name__).warning(
+                "Gemini generation unavailable; using grounded fallback",
+                extra={"error_type": type(exc).__name__},
+            )
+            return await DeterministicLLMProvider().generate(question, candidates, history)
         claims = [
             Claim(
                 kind=str(item.get("kind", "unknown")),

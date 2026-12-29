@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     embedding_provider: Literal["ollama", "gemini"] = "ollama"
     rerank_provider: Literal["local"] = "local"
     ollama_base_url: str = "http://localhost:11434"
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     gemini_embedding_model: str = "gemini-embedding-001"
     embedding_dimension: int = Field(default=768, ge=1, le=4096)
 
