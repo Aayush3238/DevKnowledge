@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from devknowledge.ai.embeddings import EmbeddingProvider, build_embedding_provider
@@ -114,28 +114,23 @@ async def run_eval(
                 top_k=top_k,
                 rerank=bool(strategy["rerank"]),
             )
-            relevant_rows = (
-                (
+            gt_filters = []
+            if case.expected_files:
+                gt_filters.append(CodeChunk.file_path.in_(case.expected_files))
+            if case.expected_symbols:
+                gt_filters.append(CodeChunk.symbol_name.in_(case.expected_symbols))
+            if gt_filters:
+                relevant_rows = (
                     await session.execute(
                         select(CodeChunk).where(
                             CodeChunk.repository_id == repository_id,
-                            (
-                                CodeChunk.file_path.in_(case.expected_files)
-                                if case.expected_files
-                                else CodeChunk.file_path == "\0"
-                            )
-                            | (
-                                CodeChunk.symbol_name.in_(case.expected_symbols)
-                                if case.expected_symbols
-                                else CodeChunk.symbol_name == "\0"
-                            ),
+                            or_(*gt_filters),
                         )
                     )
-                )
-                .scalars()
-                .all()
-            )
-            relevant = {row.id for row in relevant_rows}
+                ).scalars().all()
+                relevant = {row.id for row in relevant_rows}
+            else:
+                relevant = set()
             retrieved = [candidate.chunk_id for candidate in result.candidates]
             candidates_by_id = {str(candidate.chunk_id): candidate for candidate in result.candidates}
             answer = await generator.generate(case.query, result.candidates)
