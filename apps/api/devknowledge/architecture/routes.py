@@ -8,10 +8,15 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from devknowledge.architecture import service
+from devknowledge.architecture.pr_impact import analyze_pr_impact
 from devknowledge.auth.dependencies import current_user
-from devknowledge.models.identity import User
+from devknowledge.config import Settings
+from devknowledge.github.dependencies import GitHubCredential, github_credential
+from devknowledge.models.identity import Repository, User
+from devknowledge.repositories.errors import RepositoryNotFound
 from devknowledge.repositories.service import get_for_workspace
-from devknowledge.shared.dependencies import get_session
+from devknowledge.shared.dependencies import get_session, get_settings
+from devknowledge.shared.rate_limit import limit_ai_action
 from devknowledge.workspaces.service import require_workspace
 
 router = APIRouter(tags=["architecture"])
@@ -119,6 +124,32 @@ async def impact_tool(
 ) -> dict[str, object]:
     await _authorize(session, workspace_id, repository_id, user)
     return await service.impact(session, repository_id, symbol_id)
+
+
+@router.get("/repositories/{repository_id}/architecture/pr-impact")
+async def pr_impact(
+    repository_id: uuid.UUID,
+    pr_number: int = Query(..., ge=1),
+    workspace_id: uuid.UUID = Query(...),
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+    credential: GitHubCredential = Depends(github_credential),
+    settings: Settings = Depends(get_settings),
+    _rate: None = Depends(limit_ai_action),
+) -> dict[str, object]:
+    await _authorize(session, workspace_id, repository_id, user)
+    repository = await session.get(Repository, repository_id)
+    if repository is None or repository.workspace_id != workspace_id:
+        raise RepositoryNotFound()
+    return await analyze_pr_impact(
+        session,
+        repository_id=repository_id,
+        owner=repository.owner_login,
+        name=repository.name,
+        pr_number=pr_number,
+        token=credential.token,
+        settings=settings,
+    )
 
 
 @router.post("/repositories/{repository_id}/tools/summarize")

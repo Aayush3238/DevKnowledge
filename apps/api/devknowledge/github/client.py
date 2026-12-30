@@ -27,6 +27,22 @@ class GitHubIdentity:
 
 
 @dataclass(frozen=True)
+class PRFile:
+    path: str
+    status: str
+    patch: str
+
+
+@dataclass(frozen=True)
+class PullRequestDiff:
+    number: int
+    title: str
+    base_sha: str
+    head_sha: str
+    files: list[PRFile]
+
+
+@dataclass(frozen=True)
 class CommitChange:
     added: list[str]
     modified: list[str]
@@ -171,6 +187,42 @@ class GitHubClient:
         if not isinstance(sha, str):
             raise GitHubError(message="GitHub returned an invalid commit SHA.")
         return sha
+
+    async def get_pull_request_diff(self, token: str, owner: str, repo: str, number: int) -> PullRequestDiff:
+        pr_response = await self._request(
+            "GET",
+            f"{self._settings.github_api_base_url}/repos/{owner}/{repo}/pulls/{number}",
+            token=token,
+        )
+        if pr_response.status_code == 404:
+            raise GitHubRepositoryNotFound(message=f"Pull request #{number} not found.")
+        if pr_response.status_code != 200:
+            raise GitHubError(message="Could not fetch pull request metadata.")
+        pr = pr_response.json()
+        files_response = await self._request(
+            "GET",
+            f"{self._settings.github_api_base_url}/repos/{owner}/{repo}/pulls/{number}/files",
+            token=token,
+            params={"per_page": 100},
+        )
+        if files_response.status_code != 200:
+            raise GitHubError(message="Could not fetch pull request files.")
+        files = [
+            PRFile(
+                path=str(item.get("filename", "")),
+                status=str(item.get("status", "modified")),
+                patch=str(item.get("patch", "")),
+            )
+            for item in files_response.json()
+            if item.get("filename")
+        ]
+        return PullRequestDiff(
+            number=number,
+            title=str(pr.get("title", "")),
+            base_sha=str(pr.get("base", {}).get("sha", "")),
+            head_sha=str(pr.get("head", {}).get("sha", "")),
+            files=files,
+        )
 
     async def compare(self, token: str, owner: str, repo: str, base: str, head: str) -> CommitChange:
         response = await self._request(
