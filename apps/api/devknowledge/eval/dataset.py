@@ -58,6 +58,12 @@ EVENTRELAY_CASES: tuple[EvalCase, ...] = (
         category="api_discovery",
     ),
     EvalCase(
+        query="Which files are affected if requireJwt in auth.js changes?",
+        expected_files=("EventRelay-main/api/src/middleware/auth.js",),
+        expected_symbols=("requireJwt",),
+        category="impact_analysis",
+    ),
+    EvalCase(
         query="What is the Kubernetes deployment manifest for the billing service?",
         expected_files=(),
         expected_symbols=(),

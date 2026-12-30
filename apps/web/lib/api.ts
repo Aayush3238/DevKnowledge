@@ -167,6 +167,10 @@ export const api = {
     apiFetch<{ items: Array<{ id: string; method: string; path: string; handler: string; framework: string | null }> }>(
       `/repositories/${repositoryId}/tools/find-endpoints?workspace_id=${workspaceId}`,
     ),
+  prImpact: (repositoryId: string, workspaceId: string, prNumber: number) =>
+    apiFetch<Record<string, unknown>>(
+      `/repositories/${repositoryId}/architecture/pr-impact?workspace_id=${workspaceId}&pr_number=${prNumber}`,
+    ),
   impact: (repositoryId: string, workspaceId: string, symbolId: string) =>
     apiFetch<{ symbol: string; affected_symbols: string[]; affected_files: string[] }>(
       `/repositories/${repositoryId}/architecture/impact?workspace_id=${workspaceId}&symbol_id=${symbolId}`,

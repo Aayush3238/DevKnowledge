@@ -10,12 +10,13 @@ import { ChatPanel } from "@/components/chat-panel";
 import { CodeDrawer } from "@/components/code-drawer";
 import { IndexProgress } from "@/components/index-progress";
 import { InvestigationPanel } from "@/components/investigation-panel";
+import { PrImpactPanel } from "@/components/pr-impact-panel";
 import { SearchPanel } from "@/components/search-panel";
 import { Badge, Button, ErrorState, SectionTitle, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Citation } from "@/lib/types";
 
-const TABS = ["Overview", "Chat", "Search", "Architecture", "Investigate", "Indexing"] as const;
+const TABS = ["Overview", "Chat", "Search", "Architecture", "PR Impact", "Investigate", "Indexing"] as const;
 type Tab = (typeof TABS)[number];
 
 function RepositoryView({ id, workspaceId, initialTab, initialConversation }: {
@@ -178,6 +179,7 @@ function RepositoryView({ id, workspaceId, initialTab, initialConversation }: {
                 onSelectCitation={setCitation}
               />
             )}
+            {tab === "PR Impact" && <PrImpactPanel repositoryId={id} workspaceId={workspaceId} />}
             {tab === "Investigate" && (
               <InvestigationPanel
                 repositoryId={id}
