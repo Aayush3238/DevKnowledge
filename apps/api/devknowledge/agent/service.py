@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -96,8 +97,8 @@ async def _evidence_candidates(
 ) -> list[Candidate]:
     """Turn tool-gathered file/symbol evidence into citable chunks."""
     chunk_ids: set[uuid.UUID] = set()
-    paths: set[str] = set()
-    symbol_names: set[str] = set()
+    read_paths: list[str] = []
+    symbol_names: list[str] = []
 
     for item in evidence:
         tool = item.get("tool")
@@ -106,31 +107,32 @@ async def _evidence_candidates(
             for hit in data.get("results", []):
                 with contextlib.suppress(ValueError):
                     chunk_ids.add(uuid.UUID(str(hit.get("chunk_id", ""))))
-                if hit.get("path"):
-                    paths.add(str(hit["path"]))
         elif tool == "read_file" and data.get("path"):
-            paths.add(str(data["path"]))
+            path = str(data["path"])
+            if path not in read_paths:
+                read_paths.append(path)
         elif tool == "find_symbol":
             for symbol in data.get("symbols", []):
-                if symbol.get("name"):
-                    symbol_names.add(str(symbol["name"]))
+                name = symbol.get("name")
+                if name and name not in symbol_names:
+                    symbol_names.append(str(name))
 
     conditions = [CodeChunk.repository_id == repository_id]
     filters = []
     if chunk_ids:
         filters.append(CodeChunk.id.in_(chunk_ids))
-    if paths:
-        filters.append(CodeChunk.file_path.in_(paths))
+    if read_paths:
+        filters.append(CodeChunk.file_path.in_(read_paths))
     if symbol_names:
         filters.append(CodeChunk.symbol_name.in_(symbol_names))
     if not filters:
         return initial[:12]
     conditions.append(or_(*filters))
 
-    rows = (await session.execute(select(CodeChunk).where(*conditions).limit(40))).scalars().all()
-    merged: dict[uuid.UUID, Candidate] = {}
+    rows = (await session.execute(select(CodeChunk).where(*conditions).limit(60))).scalars().all()
+    candidates_by_id: dict[uuid.UUID, Candidate] = {}
     for row in rows:
-        merged[row.id] = Candidate(
+        candidates_by_id[row.id] = Candidate(
             chunk_id=row.id,
             path=row.file_path,
             symbol_name=row.symbol_name,
@@ -141,8 +143,25 @@ async def _evidence_candidates(
             imports=list(row.imports or []),
         )
     for candidate in initial:
-        merged.setdefault(candidate.chunk_id, candidate)
-    return list(merged.values())[:12]
+        candidates_by_id.setdefault(candidate.chunk_id, candidate)
+
+    # Explicit tool targets first (read_file / find_symbol), then initial retrieval,
+    # then any remaining candidates. Documentation chunks rank below source code.
+    ordered: list[Candidate] = []
+    seen: set[uuid.UUID] = set()
+
+    def add(predicate: Callable[[Candidate], bool]) -> None:
+        for candidate in candidates_by_id.values():
+            if candidate.chunk_id not in seen and predicate(candidate):
+                seen.add(candidate.chunk_id)
+                ordered.append(candidate)
+
+    add(lambda c: c.path in read_paths and not c.path.lower().endswith(("readme.md", ".md")))
+    add(lambda c: c.symbol_name in symbol_names)
+    add(lambda c: not c.path.lower().endswith(("readme.md", ".md")) and c.chunk_id in {x.chunk_id for x in initial})
+    add(lambda c: not c.path.lower().endswith(("readme.md", ".md")))
+    add(lambda c: True)
+    return ordered[:12]
 
 
 async def investigate(
