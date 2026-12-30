@@ -156,11 +156,17 @@ async def _evidence_candidates(
                 seen.add(candidate.chunk_id)
                 ordered.append(candidate)
 
-    add(lambda c: c.path in read_paths and not c.path.lower().endswith(("readme.md", ".md")))
-    add(lambda c: c.symbol_name in symbol_names)
-    add(lambda c: not c.path.lower().endswith(("readme.md", ".md")) and c.chunk_id in {x.chunk_id for x in initial})
-    add(lambda c: not c.path.lower().endswith(("readme.md", ".md")))
-    add(lambda c: True)
+    def is_doc(candidate: Candidate) -> bool:
+        return candidate.path.lower().endswith(("readme.md", ".md", "openapi.yaml", ".yaml", ".yml"))
+
+    initial_ids = {x.chunk_id for x in initial}
+    add(lambda c: c.path in read_paths and not is_doc(c))
+    add(lambda c: c.symbol_name in symbol_names and not is_doc(c))
+    add(lambda c: c.chunk_id in initial_ids and not is_doc(c))
+    add(lambda c: not is_doc(c))
+    # Only fall back to docs/specs if implementation evidence is scarce.
+    if len(ordered) < 3:
+        add(is_doc)
     return ordered[:12]
 
 

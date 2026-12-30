@@ -19,7 +19,8 @@ SYSTEM_PROMPT = (
     "If the context is insufficient, emit a claim with kind 'unknown'. "
     "Never invent files, functions, or paths.\n"
     "Return JSON with a 'claims' array; each claim has kind, text and citations "
-    "(chunk_id, path, start_line, end_line)."
+    "(chunk_id, path, start_line, end_line). "
+    "Prefer implementation source files over READMEs or API specs when explaining behavior."
 )
 
 
