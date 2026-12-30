@@ -90,6 +90,19 @@ class FakeRedis:
     async def exists(self, key: str) -> int:
         return int(key in self.store)
 
+    async def incr(self, key: str) -> int:
+        value = int(self.store.get(key, 0)) + 1
+        self.store[key] = str(value)
+        return value
+
+    async def expire(self, key: str, seconds: int) -> None:
+        if key not in self.store:
+            return
+        self.store[f"ttl:{key}"] = str(seconds)
+
+    async def ttl(self, key: str) -> int:
+        return int(self.store.get(f"ttl:{key}", 0))
+
     async def get(self, key: str) -> str | None:
         return self.store.get(key)
 

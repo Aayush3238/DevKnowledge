@@ -79,9 +79,14 @@ def envelope(code: str, message: str, details: dict[str, Any] | None = None) -> 
 
 async def domain_error_handler(_request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, DomainError)
+    headers = {}
+    retry_after = getattr(exc, "retry_after", None)
+    if retry_after is not None:
+        headers["Retry-After"] = str(retry_after)
     return JSONResponse(
         status_code=exc.status_code,
         content=envelope(exc.code, exc.message, exc.details),
+        headers=headers or None,
     )
 
 

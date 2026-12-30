@@ -16,6 +16,7 @@ from devknowledge.github.dependencies import GitHubCredential, github_credential
 from devknowledge.models.identity import IndexingJob, Repository, User
 from devknowledge.shared.dependencies import get_arq_redis, get_session, get_settings
 from devknowledge.shared.jobs import enqueue
+from devknowledge.shared.rate_limit import limit_ai_action
 from devknowledge.workspaces import service as workspace_service
 
 from . import service
@@ -63,6 +64,7 @@ async def connect_repository(
     settings: Settings = Depends(get_settings),
     session: AsyncSession = Depends(get_session),
     arq_redis: ArqRedis = Depends(get_arq_redis),
+    _rate: None = Depends(limit_ai_action),
 ) -> JSONResponse:
     await workspace_service.require_workspace(session, workspace_id, user.id, "admin")
 

@@ -19,6 +19,7 @@ from devknowledge.models.identity import IndexingJob, Repository, User
 from devknowledge.repositories.errors import RepositoryNotFound
 from devknowledge.shared.dependencies import get_arq_redis, get_session
 from devknowledge.shared.jobs import enqueue
+from devknowledge.shared.rate_limit import limit_ai_action
 from devknowledge.workspaces.service import require_workspace
 
 router = APIRouter(tags=["indexing"])
@@ -86,6 +87,7 @@ async def retry_job(
     user: User = Depends(current_user),
     session: AsyncSession = Depends(get_session),
     arq_redis: ArqRedis = Depends(get_arq_redis),
+    _rate: None = Depends(limit_ai_action),
 ) -> JSONResponse:
     await require_workspace(session, workspace_id, user.id)
     repository = await session.get(Repository, repository_id)

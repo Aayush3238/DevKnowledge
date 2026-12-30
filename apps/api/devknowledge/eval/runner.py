@@ -121,13 +121,17 @@ async def run_eval(
                 gt_filters.append(CodeChunk.symbol_name.in_(case.expected_symbols))
             if gt_filters:
                 relevant_rows = (
-                    await session.execute(
-                        select(CodeChunk).where(
-                            CodeChunk.repository_id == repository_id,
-                            or_(*gt_filters),
+                    (
+                        await session.execute(
+                            select(CodeChunk).where(
+                                CodeChunk.repository_id == repository_id,
+                                or_(*gt_filters),
+                            )
                         )
                     )
-                ).scalars().all()
+                    .scalars()
+                    .all()
+                )
                 relevant = {row.id for row in relevant_rows}
             else:
                 relevant = set()

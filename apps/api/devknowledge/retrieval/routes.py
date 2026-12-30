@@ -16,6 +16,7 @@ from devknowledge.models.identity import User
 from devknowledge.repositories.service import get_for_workspace
 from devknowledge.retrieval.service import retrieve
 from devknowledge.shared.dependencies import get_session, get_settings
+from devknowledge.shared.rate_limit import limit_ai_action
 from devknowledge.workspaces.service import require_workspace
 
 router = APIRouter(tags=["search"])
@@ -36,6 +37,7 @@ async def search(
     user: User = Depends(current_user),
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
+    _rate: None = Depends(limit_ai_action),
 ) -> dict[str, object]:
     await require_workspace(session, workspace_id, user.id)
     await get_for_workspace(session, workspace_id, repository_id)
